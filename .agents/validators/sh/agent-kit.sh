@@ -312,11 +312,29 @@ emit_pre_tool_use() {
   fi
   # Kabuk araclarinda karar arac adindan degil komuttan verilir; salt
   # okunur tani komutlari kapanirsa kapi kendi kendini kilitler.
+  #
+  # Dosya yazan araclarda hedef yol okunur. Hedef bilinmiyorsa (kabuk, MCP,
+  # apply_patch) cakisma karari muhafazakardir.
+  target_state=unknown
+  target_rel=''
   case "$tool_name" in
     Read|Glob|Grep|LS|List|Search|WebSearch|WebFetch) mutating=false ;;
     Bash|PowerShell)
       command_text=$(printf '%s' "$hook_input" | jq -r '.tool_input.command // .toolInput.command // empty')
       if ak_readonly_command "$command_text"; then mutating=false; else mutating=true; fi
+      ;;
+    Write|Edit|MultiEdit|NotebookEdit)
+      mutating=true
+      target_raw=$(printf '%s' "$hook_input" | jq -r '(.tool_input // .toolInput // {}) | (.file_path // .notebook_path // empty)')
+      if [ -n "$target_raw" ]; then
+        set +e
+        target_rel=$(ak_relative_target "$root" "$target_raw")
+        target_code=$?
+        set -e
+        case "$target_code" in 0) target_state=inside ;; 1) target_state=outside ;; esac
+      fi
+      # Is kaydi yazimi kapidan muaf: kilidi cozen islem kilide takilmamali.
+      if [ "$target_state" = inside ] && ak_work_record_path "$target_rel"; then mutating=false; fi
       ;;
     mcp__*)
       if ak_readonly_mcp_tool "$tool_name"; then mutating=false; else mutating=true; fi
@@ -331,7 +349,19 @@ emit_pre_tool_use() {
     if [ -n "$resolved_work" ]; then
       conflict=$(ak_detect_conflicts "$root" "$resolved_work")
       if [ -n "$conflict" ]; then
-        if [ "$profile" = solo ]; then append_diag AKE202 warning false "Kaynak sahipliği çakışması: $conflict" '.agents/changes/active' 'Sahipliği çözmeden ortak kaynağı değiştirme.'; else append_diag AKE202 error true "Kaynak sahipliği çakışması: $conflict" '.agents/changes/active' 'Sahipliği çözmeden mutasyon yapma.'; fi
+        # Hedef dosya biliniyorsa yalniz o dosyayi kapsayan cakisma engeller.
+        blocking_conflict=$conflict
+        case "$target_state" in
+          inside) blocking_conflict=$(ak_detect_conflicts "$root" "$resolved_work" "$target_rel") ;;
+          outside) blocking_conflict='' ;;
+        esac
+        if [ "$profile" != solo ] && [ -n "$blocking_conflict" ]; then
+          append_diag AKE202 error true "Kaynak sahipliği çakışması: $blocking_conflict" '.agents/changes/active' 'Çakışan yola yazma; sahipliği work.json içinde çöz veya işi kapat.'
+        elif [ "$profile" != solo ]; then
+          append_diag AKE202 warning false "Kaynak sahipliği çakışması: $conflict (hedef dosya çakışan yolda değil)" '.agents/changes/active' 'Çakışan yola yazmadan önce sahipliği çöz.'
+        else
+          append_diag AKE202 warning false "Kaynak sahipliği çakışması: $conflict" '.agents/changes/active' 'Sahipliği çözmeden ortak kaynağı değiştirme.'
+        fi
       fi
     fi
     has_blocking && permission=deny

@@ -69,6 +69,33 @@ rm -rf x'
 expect_mutating 'echo (Remove-Item x)'
 expect_mutating 'echo @(Remove-Item x)'
 
+# Teshis: dal/worktree durumu kapi kilitliyken de gorulebilmeli.
+expect_readonly 'git branch'
+expect_readonly 'git branch -a'
+expect_readonly 'git branch --show-current'
+expect_readonly 'git branch --list feat/*'
+expect_readonly 'git branch -a | grep main'
+expect_readonly 'git worktree list'
+expect_readonly 'git -C sub status'
+expect_readonly 'git remote -v'
+expect_readonly 'git stash list'
+# PowerShell okuma cmdlet'leri; ad buyuk/kucuk harf duyarsiz.
+expect_readonly 'Get-Content AGENTS.md | Select-Object -First 5'
+expect_readonly 'Get-ChildItem .agents'
+expect_readonly 'get-content x'
+expect_readonly 'Select-String -Path x -Pattern y'
+expect_mutating 'git branch yeni'
+expect_mutating 'git branch -m a b'
+expect_mutating 'git worktree add ../x'
+expect_mutating 'git -c core.pager=x log'
+expect_mutating 'git stash pop'
+expect_mutating 'sort -o x y'
+expect_mutating 'sort -uo x y'
+expect_mutating 'Get-ChildItem | Remove-Item'
+expect_mutating 'Set-Content x y'
+# Betik blogu izinli cmdlet argumaninda komut calistirabilir.
+expect_mutating 'Select-Object @{e={Remove-Item x}}'
+
 expect_mcp_readonly() {
   if ak_readonly_mcp_tool "$1"; then :; else printf 'FAIL salt okunur MCP sayilmali: %s\n' "$1" >&2; fail=1; fi
 }
@@ -84,6 +111,14 @@ mcp__Claude_Docs__read:True
 mcp__github__search_code:True
 mcp__linear__listIssues:True
 mcp__plugin_design_figma__get_file:True
+mcp__ccd_turn__update_plan:True
+mcp__ccd_session__mark_chapter:True
+mcp__ccd_view__show_pane:True
+mcp__visualize__show_widget:True
+mcp__claude-artifacts__guide:True
+mcp__Claude_Browser__find:True
+mcp__ccd_turn__update_planx:False
+mcp__ccd_view__:False
 mcp__github__create_issue:False
 mcp__github__update_pull_request:False
 mcp__hearthbot__reply:False
@@ -139,7 +174,24 @@ if [ -n "$ps_bin" ]; then
     'git diff --output=x.patch:False' \
     'git branch -D main:False' \
     'echo (Remove-Item x):False' \
-    'echo @(Remove-Item x):False'
+    'echo @(Remove-Item x):False' \
+    'git branch:True' \
+    'git branch -a:True' \
+    'git branch --list feat/*:True' \
+    'git worktree list:True' \
+    'git -C sub status:True' \
+    'git remote -v:True' \
+    'Get-Content AGENTS.md | Select-Object -First 5:True' \
+    'Get-ChildItem .agents:True' \
+    'get-content x:True' \
+    'git branch yeni:False' \
+    'git -c core.pager=x log:False' \
+    'git worktree add ../x:False' \
+    'sort -o x y:False' \
+    'sort -uo x y:False' \
+    'Get-ChildItem | Remove-Item:False' \
+    'Set-Content x y:False' \
+    'Select-Object @{e={Remove-Item x}}:False'
   do
     cmd=${pair%:*}
     want=${pair##*:}

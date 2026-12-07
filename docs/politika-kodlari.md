@@ -187,7 +187,11 @@ veya work-id'den çözülemezse basılır.
 `ownership` alanı başka bir aktif işle aynı yolu, kaynağı, portu veya
 migration'ı sahiplenirse basılır.
 
-**Şiddet:** `solo` uyarır, `team` engeller.
+**Şiddet:** `solo` uyarır, `team` engeller. `team` profilinde hedef dosyası
+bilinen yazım (`Write`, `Edit`) yalnız dosya, diğer işin çakışan yolunun
+altındaysa engellenir; aksi halde uyarıdır. `.agents/changes/**` ve
+`.agents/runtime/**` yazımları kapıdan muaftır, böylece `work.json`
+düzenlenerek veya `close-work` ile çakışma her zaman çözülebilir.
 
 **Çözüm:** Sahipliği iki işten birinde daralt veya diğer işi kapat. Çözmeden
 ortak kaynağı değiştirme.
@@ -202,8 +206,10 @@ olmayan bir komut çalıştıran veya yazan bir MCP aracı çağıran araç ça�
 
 **Şiddet:** Yalnız `team` profilinde basılır ve engeller. `solo` profilde aktif
 iş zorunlu değildir; kod basılmaz. Salt okunur tanı komutları ve adı `get`,
-`list`, `read` veya `search` ile başlayan MCP araçları her profilde geçer
-(ayrıntı: `.agents/contracts/tool-gate.md`).
+`list`, `read` veya `search` ile başlayan MCP araçları her profilde geçer.
+İş kaydı yazımları (`.agents/changes/**`, `.agents/runtime/**`) da muaftır;
+`start-work` iş kaydını bu kodla engellenmeden oluşturur (ayrıntı:
+`.agents/contracts/tool-gate.md`).
 
 **Çözüm:** `/agents-kit:start-work` ile işi başlat.
 

@@ -122,7 +122,7 @@ ak_readonly_command() {
 '
   ak_ro_cr=$(printf '\r')
   case "$ak_ro_text" in
-    *'>'*|*'<'*|*'||'*|*'&'*|*';'*|*'`'*|*'$('*|*'${'*|*'('*|*"$ak_ro_newline"*|*"$ak_ro_cr"*) return 1 ;;
+    *'>'*|*'<'*|*'||'*|*'&'*|*';'*|*'`'*|*'$('*|*'${'*|*'('*|*'{'*|*"$ak_ro_newline"*|*"$ak_ro_cr"*) return 1 ;;
   esac
   ak_ro_rest=$ak_ro_text
   while :; do
@@ -136,13 +136,18 @@ ak_readonly_command() {
 
 # Tek bir boru parcasi. Bayrak kontrolu tirnak ve ters bolu silinmis metin
 # uzerinde yapilir: kabuk '-ex''ec' yazimini -exec olarak calistirir.
+# Komut adi buyuk/kucuk harf duyarsizdir (PowerShell cmdlet'leri);
+# secenekler duyarlidir.
 ak_readonly_segment() {
   ak_ro_segment=$1
   ak_ro_plain=$(printf '%s' "$ak_ro_segment" | tr -d "'\"\\\\")
-  ak_ro_verb=$(printf '%s' "$ak_ro_segment" | awk '{print $1}')
+  ak_ro_verb=$(printf '%s' "$ak_ro_segment" | awk '{print $1}' | tr '[:upper:]' '[:lower:]')
   [ -n "$ak_ro_verb" ] || return 1
   case "$ak_ro_verb" in
-    ls|cat|head|tail|wc|pwd|echo|grep|jq) return 0 ;;
+    ls|cat|head|tail|wc|pwd|echo|grep|egrep|fgrep|jq|cut) return 0 ;;
+    get-content|gc|get-childitem|gci|dir|get-item|get-location|test-path|resolve-path) return 0 ;;
+    select-object|select|select-string|sls|measure-object|measure|sort-object) return 0 ;;
+    format-table|ft|format-list|fl|out-string) return 0 ;;
     rg)
       # --pre her dosya icin keyfi bir komut calistirir.
       case "$ak_ro_plain" in *--pre*) return 1 ;; esac
@@ -152,14 +157,87 @@ ak_readonly_segment() {
       case "$ak_ro_plain" in *-exec*|*-ok*|*-delete*|*-fprint*|*-fls*) return 1 ;; esac
       return 0
       ;;
+    sort)
+      # -o ve --output dosyaya yazar; --compress-program komut calistirir.
+      set -f
+      # shellcheck disable=SC2086
+      set -- $ak_ro_plain
+      set +f
+      shift
+      for ak_ro_arg in "$@"; do
+        case "$ak_ro_arg" in --output*|--compress-program*|-o*|-[!-]*o*) return 1 ;; esac
+      done
+      return 0
+      ;;
     git)
       # --output diff/log ciktisini dosyaya yazar.
       case "$ak_ro_plain" in *--output*) return 1 ;; esac
-      ak_ro_sub=$(printf '%s' "$ak_ro_segment" | awk '{print $2}')
-      case "$ak_ro_sub" in status|log|diff|show|rev-parse) return 0 ;; *) return 1 ;; esac
+      set -f
+      # shellcheck disable=SC2086
+      set -- $ak_ro_plain
+      set +f
+      shift
+      ak_readonly_git "$@"
+      return $?
       ;;
     *) return 1 ;;
   esac
+}
+
+# git yalniz okuyan alt komutlarla kabul edilir. Genel secenekten yalniz
+# -C ve --no-pager gecer: -c ile pager veya diff araci komut calistirabilir.
+ak_readonly_git() {
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      -C) [ "$#" -ge 2 ] || return 1; shift 2 ;;
+      --no-pager) shift ;;
+      -*) return 1 ;;
+      *) break ;;
+    esac
+  done
+  [ "$#" -gt 0 ] || return 1
+  ak_ro_sub=$1
+  shift
+  case "$ak_ro_sub" in
+    status|log|diff|show|rev-parse|ls-files|blame|describe) return 0 ;;
+    worktree)
+      if [ "$#" -ge 1 ] && [ "$1" = list ]; then return 0; fi
+      return 1
+      ;;
+    stash)
+      if [ "$#" -ge 1 ] && { [ "$1" = list ] || [ "$1" = show ]; }; then return 0; fi
+      return 1
+      ;;
+    remote)
+      [ "$#" -gt 0 ] || return 0
+      case "$1" in
+        -v|--verbose) [ "$#" -eq 1 ] || return 1; return 0 ;;
+        get-url|show) return 0 ;;
+        *) return 1 ;;
+      esac
+      ;;
+    branch) ak_readonly_git_branch "$@"; return $? ;;
+    *) return 1 ;;
+  esac
+}
+
+# `git branch ad` dal olusturur. Konumsal arguman yalniz liste kipini acan
+# bir secenekle birlikte (desen veya commit olarak) kabul edilir.
+ak_readonly_git_branch() {
+  ak_ro_list=false
+  ak_ro_positional=false
+  for ak_ro_arg in "$@"; do
+    case "$ak_ro_arg" in
+      -l|--list|--contains|--no-contains|--merged|--no-merged|--points-at) ak_ro_list=true ;;
+      --contains=*|--no-contains=*|--merged=*|--no-merged=*|--points-at=*) ak_ro_list=true ;;
+      -a|--all|-r|--remotes|-v|-vv|--verbose|--show-current|-i|--ignore-case) ;;
+      --color|--color=*|--no-color|--column|--column=*|--no-column|--sort=*|--format=*|--abbrev=*|--no-abbrev|--omit-empty) ;;
+      -*) return 1 ;;
+      *) ak_ro_positional=true ;;
+    esac
+  done
+  if [ "$ak_ro_positional" = true ] && [ "$ak_ro_list" != true ]; then return 1; fi
+  return 0
 }
 
 # Kit bu projede kurulu mu? Plugin kullanici seviyesinde etkinlestirildiginde
@@ -188,8 +266,18 @@ ak_kit_installed() {
 # eylem (get_or_create, read_and_delete) mutasyondur. Fail-closed: taninmayan
 # her MCP araci mutasyondur. Ayni sozlesme Test-AgentKitReadOnlyMcpTool
 # (AgentKit.psm1) icinde; parite testi readonly-command.sh icinde.
+#
+# Fiil kuralina uymayan ama proje dosyasina dokunmayan istemci arayuzu
+# araclari (gorev listesi, pano, bolum isareti) adlariyla acik listededir;
+# yoksa kapi her gorev listesi guncellemesini de reddeder.
 ak_readonly_mcp_tool() {
   tool=$1
+  case "$tool" in
+    mcp__ccd_turn__update_plan|mcp__ccd_session__mark_chapter|mcp__ccd_view__?*) return 0 ;;
+    mcp__visualize__read_me|mcp__visualize__show_widget) return 0 ;;
+    mcp__claude-artifacts__guide|mcp__claude-artifacts__describe_capabilities) return 0 ;;
+    mcp__Claude_Browser__find|mcp__Claude_Browser__tabs_context|mcp__Claude_Browser__preview_logs) return 0 ;;
+  esac
   case "$tool" in mcp__?*__?*) ;; *) return 1 ;; esac
   action=${tool##*__}
   case "$action" in *_and_*|*_or_*) return 1 ;; esac
@@ -400,17 +488,22 @@ ak_limit_utf8() {
   fi
 }
 
+# Degisken adlari cagiranin left/right degiskenlerini ezmesin diye onekli.
 ak_path_overlap() {
-  left=$(printf '%s\n' "$1" | sed 's:/\*\*$::')
-  right=$(printf '%s\n' "$2" | sed 's:/\*\*$::')
-  [ "$left" = "$right" ] && return 0
-  case "$left/" in "$right/"*) return 0 ;; esac
-  case "$right/" in "$left/"*) return 0 ;; esac
+  ak_po_left=$(printf '%s\n' "$1" | sed 's:/\*\*$::')
+  ak_po_right=$(printf '%s\n' "$2" | sed 's:/\*\*$::')
+  [ "$ak_po_left" = "$ak_po_right" ] && return 0
+  case "$ak_po_left/" in "$ak_po_right/"*) return 0 ;; esac
+  case "$ak_po_right/" in "$ak_po_left/"*) return 0 ;; esac
   return 1
 }
 
+# Ucuncu arguman (hedef) verilirse yalniz o dosyayi kapsayan cakisma
+# basilir: hedef, diger isin cakisan yolunun altinda olmalidir. Kaynak,
+# port ve migration cakismalari dosya yoluna baglanamaz; hedefli sorguda
+# atlanir ve cagiran onlari uyari olarak gosterir.
 ak_detect_conflicts() {
-  root=$1 selected_id=$2
+  root=$1 selected_id=$2 conflict_target=${3:-}
   command -v jq >/dev/null 2>&1 || return 0
   selected_file=$(ak_list_active_work "$root" | awk -F '\t' -v id="$selected_id" '$1==id && !seen {print $2; seen=1}')
   [ -n "$selected_file" ] || return 0
@@ -418,6 +511,7 @@ ak_detect_conflicts() {
     [ -n "$other_id" ] || continue
     [ "$other_id" != "$selected_id" ] || continue
     for section in resources ports migrations; do
+      [ -z "$conflict_target" ] || continue
       left_values=$(jq -r ".ownership.$section[]?" "$selected_file")
       right_values=$(jq -r ".ownership.$section[]?" "$other_file")
       for left in $left_values; do
@@ -428,16 +522,64 @@ ak_detect_conflicts() {
       [ -n "$left" ] || continue
       while IFS= read -r right; do
         [ -n "$right" ] || continue
-        ak_path_overlap "$left" "$right" && { printf '%s:paths:%s|%s\n' "$other_id" "$left" "$right"; return 0; }
-      done <<EOF
+        ak_path_overlap "$left" "$right" || continue
+        if [ -n "$conflict_target" ]; then ak_path_overlap "$conflict_target" "$right" || continue; fi
+        printf '%s:paths:%s|%s\n' "$other_id" "$left" "$right"
+        return 0
+      done <<EOT
 $(jq -r '.ownership.paths[]?' "$other_file")
-EOF
-    done <<EOF
+EOT
+    done <<EOT
 $(jq -r '.ownership.paths[]?' "$selected_file")
-EOF
-  done <<EOF
+EOT
+  done <<EOT
 $(ak_list_active_work "$root")
-EOF
+EOT
+}
+
+# Yazma aracinin hedef yolunu proje kokune gore goreli yapar.
+# Cikis: 0 = kok icinde (goreli yol basilir), 1 = kok disinda,
+# 2 = guvenle cozulemedi. `..` veya `.` parcasi iceren yol cozulmez:
+# metin uzerinde normalize etmek kok disina ya da muaf alana kacisa izin verir.
+# Resolve-AgentKitTarget (AgentKit.psm1) ile PARITE; test target-gate.sh.
+ak_relative_target() {
+  ak_rt_root=$(ak_normalize_path "$1")
+  ak_rt_target=$(ak_normalize_path "$2")
+  [ -n "$ak_rt_target" ] || return 2
+  case "/$ak_rt_target/" in */../*|*/./*) return 2 ;; esac
+  case "$ak_rt_target" in /*) ;; *) ak_rt_target="$ak_rt_root/$ak_rt_target" ;; esac
+  case "$ak_rt_target" in
+    "$ak_rt_root"/*) printf '%s\n' "${ak_rt_target#"$ak_rt_root"/}"; return 0 ;;
+  esac
+  # Windows dosya sistemi buyuk/kucuk harf duyarsizdir.
+  case "$(uname -s 2>/dev/null)" in
+    MINGW*|MSYS*|CYGWIN*)
+      ak_rt_root_l=$(printf '%s' "$ak_rt_root" | tr '[:upper:]' '[:lower:]')
+      ak_rt_target_l=$(printf '%s' "$ak_rt_target" | tr '[:upper:]' '[:lower:]')
+      case "$ak_rt_target_l" in
+        "$ak_rt_root_l"/*) printf '%s\n' "$ak_rt_target" | cut -c "$(( ${#ak_rt_root} + 2 ))-"; return 0 ;;
+      esac
+      ;;
+  esac
+  return 1
+}
+
+# Ters bolu -> bolu, `D:` -> `/d`, tekrarlanan ve sondaki bolu atilir.
+ak_normalize_path() {
+  printf '%s\n' "$1" | awk '{
+    gsub(/\\/, "/")
+    if (match($0, /^[A-Za-z]:/)) $0 = "/" tolower(substr($0, 1, 1)) substr($0, 3)
+    gsub(/\/+/, "/")
+    if (length($0) > 1) sub(/\/$/, "")
+    print
+  }'
+}
+
+# Is kaydi ve calisma alani yazimlari kapidan muaftir: sahiplik ve aktif is
+# sorunlari yalniz bu dosyalar duzenlenerek cozulur. Kapsanirlarsa kapi
+# kendi kendini kilitler.
+ak_work_record_path() {
+  case "$1" in .agents/changes/?*|.agents/runtime/?*) return 0 ;; *) return 1 ;; esac
 }
 
 
