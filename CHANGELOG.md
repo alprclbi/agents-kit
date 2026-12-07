@@ -6,6 +6,10 @@ Kapalı geliştirme dönemine ait mühendislik günlüğü [`.agents/CHANGELOG.m
 
 ## [Yayınlanmadı]
 
+## [1.2.1] - 2026-12-08
+
+Yama sürümü. Eski kurulumdan göç artık plugin'i projede kapalı bırakmıyor; test paketi paralel koşuyor.
+
 ### Düzeltildi
 
 - **Eski kurulumdan göç plugin'i projede kapalı bırakmıyor.** Dosya tabanlı eski kurulum, hook'lar iki kez çalışmasın diye `.claude/settings.json` içine `"agents-kit@agents-kit": false` yazıyordu. `init` göçü hook bloğunu çıkarıp bu girdiyi bırakıyordu; sonuçta projede hiç hook çalışmıyor ve arayüzdeki "Etkinleştir" düğmesi etkisiz kalıyordu (proje ayarı kullanıcı ayarını ezer). Göç artık bu girdiyi de kaldırıyor.

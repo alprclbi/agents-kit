@@ -1,7 +1,7 @@
 {
   "$schema": "./schemas/manifest.schema.json",
   "schemaVersion": "2.0.0",
-  "kitVersion": "1.2.0",
+  "kitVersion": "1.2.1",
   "generatedAt": "2026-12-08",
   "compatibility": {
     "codex": "official-current-docs",
@@ -35,7 +35,7 @@
     {
       "path": ".agents/VERSION",
       "ownership": "kit-managed",
-      "sha256": "1e5b51cde515396a9fa762909cf8ca6584ccc564b325d2eebeea76175fe95c4d",
+      "sha256": "6cf4e084b47f33c9b02ef79279d157833868f8f70514169a768be353ee328fea",
       "hashPolicy": "required"
     },
     {
@@ -107,7 +107,7 @@
     {
       "path": ".agents/config.json",
       "ownership": "kit-managed",
-      "sha256": "95ad22c46e9db18e552c6d91f932f4afc7ef9b4e4be8f81a7153646a0ae7a459",
+      "sha256": "472046f3f87742d125bc327698b50621998dbaf455ce273bde929dfeb92ccee7",
       "hashPolicy": "required"
     },
     {
@@ -1619,13 +1619,13 @@
     {
       "path": ".claude-plugin/marketplace.json",
       "ownership": "kit-managed",
-      "sha256": "0eb4ee0e6fa85da88a1ac16531a18010f8fe4a23166cd1117e73f69f7d154b2f",
+      "sha256": "e4a721047be0919816b942bfa9a5bab519de438d7d81db75f6ddf58372ffe5da",
       "hashPolicy": "required"
     },
     {
       "path": ".claude-plugin/plugin.json",
       "ownership": "kit-managed",
-      "sha256": "6c42dd617a849ba80fbc87efa3a321b5528a2593e5f736baa9d328e60dc36a2e",
+      "sha256": "d8c8bd6e76911314088791aac5e468e864f2afba922ddfcaa51d2234a09c4c16",
       "hashPolicy": "required"
     },
     {
@@ -1697,7 +1697,7 @@
     {
       "path": ".codex-plugin/plugin.json",
       "ownership": "kit-managed",
-      "sha256": "b44fd17e88eea7a9ada88335f470ef25f489164fa872649d87f2a05b09cd0d89",
+      "sha256": "59777080dcadb011a027f242cf9a85a76caa675370dada7554f1fa09487a2dd0",
       "hashPolicy": "required"
     },
     {
@@ -1745,7 +1745,7 @@
     {
       "path": "CHANGELOG.md",
       "ownership": "kit-managed",
-      "sha256": "0f86a7d5797877b09ee6eefc67c4c7e8f680f3dcd23477725eabeacf37c90919",
+      "sha256": "526fff099b826a6a5ba54ba490ded83ecc2c95e7e34d703a72aadc8e3b1a2423",
       "hashPolicy": "required"
     },
     {
