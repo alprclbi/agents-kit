@@ -177,6 +177,25 @@ codex plugin marketplace upgrade agents-kit
 No matter how many projects use it, all are updated at once. You touch no
 project. Restart the client afterwards.
 
+### Turn on auto-update (recommended)
+
+Claude Code keeps auto-update **off** by default for marketplaces not run by
+Anthropic, and the publisher cannot turn it on. If you leave it off, you will
+not hear about new versions: the "Update" button in the Claude desktop app also
+stays inactive until the marketplace is refreshed.
+
+You only need to do this once:
+
+1. In a Claude Code session, type `/plugin`.
+2. On the **Marketplaces** tab, select the `agents-kit` marketplace.
+3. Turn auto-update on.
+
+From then on new versions install themselves: the check runs within ten
+minutes after your first message in a session. When an update lands you see
+`Plugin updated: agents-kit · Run /reload-plugins to apply`; type
+`/reload-plugins` or wait for the next launch. Details:
+[official docs](https://code.claude.com/docs/en/plugins/install.md).
+
 ### Rules: project by project
 
 Rules live inside the project, so they are updated per project. If they are
