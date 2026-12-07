@@ -145,6 +145,21 @@ if [ -n "$ps_bin" ]; then
   if command -v cygpath >/dev/null 2>&1; then
     module=$(cygpath -w "$module")
   fi
+  # Butun durumlar TEK PowerShell surecinde kosulur: surec acilisi durum
+  # basina ~0,5 sn surer ve testi yarim dakikaya cikariyordu. Betik her
+  # durum icin bir satir basar; beklenen degerlerle sirayla eslestirilir.
+  ps_tmp=$(mktemp -d)
+  trap 'rm -rf "$ps_tmp"' EXIT HUP INT TERM
+  ps_script="$ps_tmp/cases.ps1"
+  ps_expect="$ps_tmp/expect.tsv"
+  printf "Import-Module '%s' -Force\n" "$module" > "$ps_script"
+  : > "$ps_expect"
+  # ps_case <cmdlet ve parametre> <deger> <beklenen> <etiket>
+  ps_case() {
+    quoted=$(printf '%s' "$2" | sed "s/'/''/g")
+    printf "[string](%s '%s')\n" "$1" "$quoted" >> "$ps_script"
+    printf '%s\t%s\t%s\n' "$3" "$4" "$2" >> "$ps_expect"
+  }
   for pair in \
     'git status:True' \
     'git log --oneline:True' \
@@ -193,19 +208,20 @@ if [ -n "$ps_bin" ]; then
     'Set-Content x y:False' \
     'Select-Object @{e={Remove-Item x}}:False'
   do
-    cmd=${pair%:*}
-    want=${pair##*:}
-    got=$("$ps_bin" -NoProfile -NonInteractive -Command \
-      "Import-Module '$module' -Force; Test-AgentKitReadOnlyCommand -Command '$cmd'" 2>/dev/null | tr -d ' \r\n')
-    [ "$got" = "$want" ] || { printf 'FAIL ps paritesi [%s]: beklenen %s gelen %s\n' "$cmd" "$want" "$got" >&2; fail=1; }
+    ps_case 'Test-AgentKitReadOnlyCommand -Command' "${pair%:*}" "${pair##*:}" 'ps paritesi'
   done
   for pair in $mcp_cases; do
-    tool=${pair%:*}
-    want=${pair##*:}
-    got=$("$ps_bin" -NoProfile -NonInteractive -Command \
-      "Import-Module '$module' -Force; Test-AgentKitReadOnlyMcpTool -Tool '$tool'" 2>/dev/null | tr -d ' \r\n')
-    [ "$got" = "$want" ] || { printf 'FAIL ps MCP paritesi [%s]: beklenen %s gelen %s\n' "$tool" "$want" "$got" >&2; fail=1; }
+    ps_case 'Test-AgentKitReadOnlyMcpTool -Tool' "${pair%:*}" "${pair##*:}" 'ps MCP paritesi'
   done
+  ps_script_arg=$ps_script
+  if command -v cygpath >/dev/null 2>&1; then ps_script_arg=$(cygpath -w "$ps_script"); fi
+  "$ps_bin" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$ps_script_arg" 2>/dev/null \
+    | tr -d ' \r' > "$ps_tmp/got"
+  expected_count=$(awk 'END {print NR}' "$ps_expect")
+  got_count=$(awk 'END {print NR}' "$ps_tmp/got")
+  [ "$expected_count" = "$got_count" ] || { printf 'FAIL ps paritesi: %s durum, %s sonuc\n' "$expected_count" "$got_count" >&2; fail=1; }
+  mismatches=$(awk -F '\t' 'NR == FNR {got[FNR] = $0; next} got[FNR] != $1 {printf "FAIL %s [%s]: beklenen %s gelen %s\n", $2, $3, $1, got[FNR]}' "$ps_tmp/got" "$ps_expect")
+  [ -z "$mismatches" ] || { printf '%s\n' "$mismatches" >&2; fail=1; }
 else
   printf 'SKIP ps paritesi: PowerShell bulunamadi\n' >&2
 fi

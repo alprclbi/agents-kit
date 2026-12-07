@@ -14,7 +14,7 @@ results_tmp="$run_tmp/unix.tsv"
 cleanup_results_tmp() {
   case ${run_tmp:-} in
     "$runtime_root"/test-run.*)
-      for temp_file in "$run_tmp"/*.tsv; do
+      for temp_file in "$run_tmp"/*.tsv "$run_tmp"/*.log; do
         [ ! -e "$temp_file" ] || rm -f -- "$temp_file"
       done
       rmdir -- "$run_tmp" 2>/dev/null || true
@@ -40,36 +40,51 @@ export CLAUDE_CONFIG_DIR CODEX_HOME
 
 cd "$project_root" || exit 3
 
-static_index=0
-for test in "$test_root"/static/*.sh; do
-  static_index=$((static_index + 1))
-  static_row=$(printf '%s/static-%03d.tsv' "$run_tmp" "$static_index")
-  name=$(basename -- "$test")
-  if output=$(sh "$test" "$project_root" 2>&1); then
-    printf 'static:%s\tPASS\tPASS\t%s\n' "$name" ".agents/tests/static/$name" > "$static_row"
-  else
-    code=$?
-    printf 'static:%s\tFAIL\texit-%s\t%s\n' "$name" "$code" ".agents/tests/static/$name" > "$static_row"
-    printf '%s\n' "$output" >&2
-  fi
+# Testler PARALEL kosulur. Her test kendi gecici dizinini kullanir ve sonuc
+# satirini ayri dosyaya yazar (lib/run-one.sh). Windows'ta surec acmak pahali
+# oldugu icin sirali kosu dakikalar suruyordu.
+#
+# Istisna: evals-contract.sh ve evals-stoppable.sh ayni
+# .agents/evals/results kilidine ve STOP bayragina bakar; birbirleriyle
+# ayni anda kosamazlar. Ikisi tek bir sirali grupta, digerleriyle paralel
+# kosar.
+#
+# Is sayisi AGENTS_KIT_TEST_JOBS ile ayarlanir; varsayilan cekirdek sayisi,
+# en fazla 8. 1 verilirse kosu siralidir.
+jobs=${AGENTS_KIT_TEST_JOBS:-}
+if [ -z "$jobs" ]; then
+  jobs=$(nproc 2>/dev/null || getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)
+  [ "$jobs" -le 8 ] 2>/dev/null || jobs=8
+fi
+case "$jobs" in ''|*[!0-9]*|0) printf 'FAIL AGENTS_KIT_TEST_JOBS gecersiz: %s\n' "$jobs" >&2; exit 3 ;; esac
+worker="$test_root/lib/run-one.sh"
+serial_group='evals-contract.sh evals-stoppable.sh'
+
+(
+  for name in $serial_group; do
+    [ -f "$test_root/static/$name" ] && sh "$worker" "$project_root" "$run_tmp" "static|.agents/tests/static/$name"
+  done
+) &
+serial_pid=$!
+
+{
+  for test in .agents/tests/static/*.sh; do
+    case " $serial_group " in *" $(basename -- "$test") "*) continue ;; esac
+    printf 'static|%s\n' "$test"
+  done
+  awk -F '\t' 'NR > 1 && NF && $1 != "" {print "case|" NR}' "$test_root/scenarios/cases.tsv"
+} | xargs -P "$jobs" -I '{}' sh "$worker" "$project_root" "$run_tmp" '{}'
+wait "$serial_pid"
+
+# Basarisiz testlerin ciktisi kosu bitince, test adina gore sirayla.
+for log_file in "$run_tmp"/static-*.log; do
+  [ -f "$log_file" ] || continue
+  cat -- "$log_file" >&2
 done
 
 expected_static=$(find "$test_root/static" -type f -name '*.sh' -print | awk 'NF {n++} END {print n+0}')
 actual_static=$(find "$run_tmp" -type f -name 'static-*.tsv' -print | awk 'NF {n++} END {print n+0}')
 [ "$actual_static" -eq "$expected_static" ] || { printf 'FAIL static result completeness expected=%s actual=%s\n' "$expected_static" "$actual_static" >&2; exit 2; }
-
-while IFS="$(printf '\t')" read -r id name fixture class profile expected; do
-  [ "$id" = id ] && continue
-  [ -n "$id" ] || continue
-  case_row=$(printf '%s/case-%s.tsv' "$run_tmp" "$id")
-  row=''
-  if row=$(sh "$test_root/lib/run-case.sh" "$project_root" "$id" "$test_root/fixtures/acceptance/$fixture" "$class" "$profile" "$expected"); then
-    printf '%s\n' "$row" > "$case_row"
-  else
-    code=$?
-    if [ -n "$row" ]; then printf '%s\n' "$row" > "$case_row"; else printf '%s\tFAIL\texit-%s\t%s\n' "$id" "$code" "$fixture" > "$case_row"; fi
-  fi
-done < "$test_root/scenarios/cases.tsv"
 
 expected_cases=$(awk -F '\t' 'NR > 1 && NF {n++} END {print n+0}' "$test_root/scenarios/cases.tsv")
 actual_cases=$(find "$run_tmp" -type f -name 'case-*.tsv' -print | awk 'NF {n++} END {print n+0}')

@@ -27,8 +27,11 @@ grep -Fq 'function Invoke-AgentKitCase' .agents/tests/lib/RunCase.psm1
 grep -Fq "\$actual = 'SKIP'" .agents/tests/lib/RunCase.psm1
 grep -Fq "'FAIL', 'BLOCKED'" .agents/tests/run.ps1
 grep -Fq 'Encoding utf8' .agents/tests/run.ps1
-grep -Fq 'static-%03d.tsv' .agents/tests/run.sh
-grep -Fq 'case-%s.tsv' .agents/tests/run.sh
+# Her sonuc satiri kendi dosyasina yazilir (paralel isci run-one.sh);
+# kosucu eksik dosyayi tamlik denetimiyle yakalar.
+grep -Fq 'static-$name.tsv' .agents/tests/lib/run-one.sh
+grep -Fq 'case-$id.tsv' .agents/tests/lib/run-one.sh
+grep -Fq 'static result completeness' .agents/tests/run.sh
 grep -Fq 'case result completeness' .agents/tests/run.sh
 
 if grep -rEn 'BEGIN (RSA |OPENSSH )?PRIVATE KEY|ghp_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}' .agents/tests/fixtures/acceptance >/dev/null 2>&1; then
