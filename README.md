@@ -167,6 +167,25 @@ codex plugin marketplace upgrade agents-kit
 Kaç projede kullandığın fark etmez; hepsi aynı anda güncellenir. Hiçbir projeye
 dokunmazsın. Sonra istemciyi yeniden başlat.
 
+### Otomatik güncellemeyi aç (önerilir)
+
+Claude Code, Anthropic dışındaki marketplace'lerde otomatik güncellemeyi
+varsayılan olarak **kapalı** tutar ve bunu yayıncı tarafı açamaz. Açmazsan yeni
+sürümden haberin olmaz: Claude masaüstü uygulamasındaki "Güncelle" düğmesi de
+marketplace yenilenmeden aktif olmaz.
+
+Bir kez yapman yeterli:
+
+1. Claude Code oturumunda `/plugin` yaz.
+2. **Marketplaces** sekmesinde `agents-kit` marketplace'ini seç.
+3. Otomatik güncellemeyi aç.
+
+Bundan sonra yeni sürüm kendiliğinden kurulur: oturumda ilk mesajdan sonra 10
+dakikaya kadar içinde kontrol edilir. Güncelleme olursa
+`Plugin updated: agents-kit · Run /reload-plugins to apply` mesajı çıkar;
+`/reload-plugins` yaz veya bir sonraki açılışı bekle. Ayrıntı:
+[resmi belge](https://code.claude.com/docs/en/plugins/install.md).
+
 ### Kurallar — proje proje
 
 Kurallar projenin içinde durur, o yüzden proje başına güncellenir. Geride
