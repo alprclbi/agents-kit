@@ -41,7 +41,7 @@ Kullanıcı niyetini baştan bildirdiyse sorma.
 2. **Eski dosya tabanlı kurulumu tanı:** `.agents/manifest.json` varsa göç gerekir (adım 3), yoksa adım 5.
 3. Göç yedeği: `.agents/runtime/gocis-yedek/<tarih>/`, dizin yapısı korunur.
 4. Göç. Kaldırılacak küme **iki manifestin farkından** çıkar; elle yol listesi tutma ve manifestteki `ownership` alanına bakma.
-   1. **Önce** `.claude/settings.json` içinden kitin kendi **hook bloğunu** çıkar. Dosya silmeden önce yap: ters sırada göç yarıda kalırsa hook artık olmayan `.agents/validators/...` yolunu göstermeye devam eder.
+   1. **Önce** `.claude/settings.json` içinden kitin kendi **hook bloğunu** çıkar. Dosya silmeden önce yap: ters sırada göç yarıda kalırsa hook artık olmayan `.agents/validators/...` yolunu göstermeye devam eder. `settings*.json`: `"agents-kit@agents-kit": false` girdisini kaldır, `true` yazma.
    2. Kaldırılacak küme = projedeki **eski** manifestin yolları − kurulacak **yeni** sürümün kurulum seti. Sonucu `.agents/`, `.claude/` ve `.codex/` ile sınırla; repo köküne ve `.github/` altına hiç dokunma.
    3. Yalnız **hash**'i hâlâ eşleşeni kaldır. Eşleşmeyene dokunma; yedeğe al ve raporda **adıyla** işaretle.
    4. Boşalan dizinleri de kaldır.
@@ -51,8 +51,7 @@ Kullanıcı niyetini baştan bildirdiyse sorma.
 7. `CLAUDE.md` varsa kullanıcının içeriğini koru, kit import satırını ekle. `.claude/settings.json` varsa **alan düzeyinde birleştir**; kullanıcının hook'ları kalır.
 8. Hedef manifesti kurulan dosyalara indir. `.agents/local/preferences.md` yoksa `preferences.example.md` dosyasından oluştur. `.gitattributes` yoksa kit yolları için LF kuralıyla oluştur.
 9. **Öz denetim:** seçim [1] ise eski dosyadaki her madde yeni yerlerden birinde bulunmalı; bulunmayanı raporda işaretle.
-10. `kit-doctor` çalıştır. Göç yapıldıysa hook'un **tam bir kez** yüklendiğini ve skill listesinde kopya olmadığını raporla.
-11. **Proje komutları:** `.agents/project.md` komut bölümü boşsa `.agents/contracts/kit-management.md` içindeki kuralla doldur.
+10. `kit-doctor` çalıştır. Göç yapıldıysa hook'un **tam bir kez** yüklendiğini ve skill listesinde kopya olmadığını raporla.11. **Proje komutları:** `.agents/project.md` komut bölümü boşsa `.agents/contracts/kit-management.md` içindeki kuralla doldur.
 12. Kapanış: kaç dosya, doctor sonucu, yedek yolu, geri alma komutu, kalan adım.
 
 ## Yetki sınırı

@@ -1409,7 +1409,7 @@
     {
       "path": ".agents/tests/static/kit-management.sh",
       "ownership": "kit-managed",
-      "sha256": "c52c5aa95ff730346402199c8d396fa499f78e16f3f82804c1f64113a02d09aa",
+      "sha256": "be06416833345d342a3e70692eae47011a24a0b4bdbf21a084494b20d968a196",
       "hashPolicy": "required"
     },
     {
@@ -1745,7 +1745,7 @@
     {
       "path": "CHANGELOG.md",
       "ownership": "kit-managed",
-      "sha256": "0d615efb905e2466e54f970974c8c8f4e399eb0d34b11b7e98f77bf5c7a309c4",
+      "sha256": "0f86a7d5797877b09ee6eefc67c4c7e8f680f3dcd23477725eabeacf37c90919",
       "hashPolicy": "required"
     },
     {
@@ -1823,7 +1823,7 @@
     {
       "path": "skills/init/SKILL.md",
       "ownership": "kit-managed",
-      "sha256": "3b941f96807c7907e31f7cc5e0f2ea39d199c9d31af6de8d0cee624b0c2aa853",
+      "sha256": "d11076b2de4713a6432697aa76db1f960cbbfeea480035de683a229c3fd495c7",
       "hashPolicy": "required"
     },
     {

@@ -46,6 +46,13 @@ grep -Fq 'preferences.example.md' "$init" \
 for marker in 'gocis-yedek' 'tam bir kez' 'hash' 'hook bloğunu'; do
   grep -Fq "$marker" "$init" || { printf 'E_MANAGEMENT_INIT_MIGRATION %s\n' "$marker" >&2; exit 2; }
 done
+# 2026-12-08 (Rota): eski kurulum plugin'i proje kapsaminda kapatiyordu
+# ("agents-kit@agents-kit": false). Goc hook blogunu cikarip bu girdiyi
+# birakirsa projede HIC hook calismaz ve arayuzdeki "Etkinlestir" etkisiz
+# kalir: proje ayari kullanici ayarini ezer.
+for marker in '"agents-kit@agents-kit": false' 'settings*.json' '`true` yazma'; do
+  grep -Fq "$marker" "$init" || { printf 'E_MANAGEMENT_INIT_PLUGIN_OVERRIDE %s\n' "$marker" >&2; exit 2; }
+done
 # PROJE KOMUTLARI. 2026-10-13: kurulumdan sonra .agents/project.md bos
 # sablon kaliyordu, ajan her oturumda komutu yeniden tahmin ediyordu.
 # init adaylari bulur ama kural geregi tahmin YAZMAZ: aday kaynaksiz
