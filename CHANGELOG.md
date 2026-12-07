@@ -6,6 +6,10 @@ Kapalı geliştirme dönemine ait mühendislik günlüğü [`.agents/CHANGELOG.m
 
 ## [Yayınlanmadı]
 
+### Değişti
+
+- **Test paketi paralel koşuyor.** `run.sh` statik testleri ve kabul durumlarını aynı anda çalıştırıyor (`AGENTS_KIT_TEST_JOBS`, varsayılan çekirdek sayısı, en fazla 8). Parite testleri PowerShell'i durum başına değil tek süreçte açıyor. Windows'ta tam koşu yaklaşık 5 dk 50 sn'den 1 dk 15 sn'ye indi.
+
 ## [1.2.0] - 2026-12-08
 
 Küçük sürüm. Mutasyon kapısı artık kendini kilitlemiyor: hedef dosyaya bakıyor, iş kaydı yazımlarını serbest bırakıyor ve tanı komutlarını daha geniş tanıyor.

@@ -689,7 +689,7 @@
     {
       "path": ".agents/tests/README.md",
       "ownership": "kit-managed",
-      "sha256": "499d0dd8ddf14f286dddb793776df9dbd02c8459749e740c02e3d06ccf2eaf99",
+      "sha256": "f28468257dc61b056bf6d70b36507caf0a9384e7f23dac5fe47d433eca979779",
       "hashPolicy": "required"
     },
     {
@@ -1251,6 +1251,12 @@
       "hashPolicy": "required"
     },
     {
+      "path": ".agents/tests/lib/run-one.sh",
+      "ownership": "kit-managed",
+      "sha256": "e58b28621c549eff2d61a300af82ef5d0729f7aeb5103b281825b80f92ea1f2c",
+      "hashPolicy": "required"
+    },
+    {
       "path": ".agents/tests/lib/utf8-check.sh",
       "ownership": "kit-managed",
       "sha256": "824b39da2700447567fd8711899d9e0c295e1cf7d4a1d5b80bf02509bcb8d871",
@@ -1283,7 +1289,7 @@
     {
       "path": ".agents/tests/run.sh",
       "ownership": "kit-managed",
-      "sha256": "08a1476e71d3f41b5a3b79b7149f77d40f8376ddb85aad99f22b87aa920731f1",
+      "sha256": "b765b19f9352f821579a197e562d1d63b177b68b218e9fd20eb5f56591f3e156",
       "hashPolicy": "required"
     },
     {
@@ -1301,7 +1307,7 @@
     {
       "path": ".agents/tests/static/acceptance-suite.sh",
       "ownership": "kit-managed",
-      "sha256": "55be0f150e11df6b02743ba44c5e1ff7df7b4bd0debe7f7e946aa5052279f47f",
+      "sha256": "9b1a014d5ad4b013de2807e2428dd65ca45d91f78e1ce2dec41626092b926651",
       "hashPolicy": "required"
     },
     {
@@ -1487,7 +1493,7 @@
     {
       "path": ".agents/tests/static/readonly-command.sh",
       "ownership": "kit-managed",
-      "sha256": "1fa919eba0779dcba66124882d74534149eaef72159e4bb44e795e8d9fbd24a3",
+      "sha256": "5a9121c54a4964f2caea135ce0cd4c4185aa4810ac647cb9190a65a28d415921",
       "hashPolicy": "required"
     },
     {
@@ -1541,7 +1547,7 @@
     {
       "path": ".agents/tests/static/target-gate.sh",
       "ownership": "kit-managed",
-      "sha256": "36e55323f18bf97c6ddc658163c26d769ce0bbdb214f50dd8d04acb6d986f116",
+      "sha256": "57f81b56f0947192e0f700ea8754aa073ba13c65094f426c99efd99a572e9ea4",
       "hashPolicy": "required"
     },
     {
@@ -1739,7 +1745,7 @@
     {
       "path": "CHANGELOG.md",
       "ownership": "kit-managed",
-      "sha256": "07009d55842d87082bc26f96e13583bbc87483ae3a76d0121c7eb2634e5a7028",
+      "sha256": "0d615efb905e2466e54f970974c8c8f4e399eb0d34b11b7e98f77bf5c7a309c4",
       "hashPolicy": "required"
     },
     {
