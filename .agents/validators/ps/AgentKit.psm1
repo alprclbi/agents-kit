@@ -113,7 +113,10 @@ function Test-AgentKitOwnership {
   [CmdletBinding()]
   param(
     [Parameter(Mandatory = $true)][string]$Root,
-    [Parameter(Mandatory = $true)][string]$WorkId
+    [Parameter(Mandatory = $true)][string]$WorkId,
+    # Verilirse yalniz bu goreli dosyayi kapsayan yol cakismalari doner;
+    # hedef, diger isin cakisan yolunun altinda olmalidir. ak_detect_conflicts PARITE.
+    [string]$Target
   )
 
   $active = @(Get-AgentKitActiveWork -Root $Root)
@@ -122,6 +125,7 @@ function Test-AgentKitOwnership {
   $conflicts = @()
   foreach ($other in $active | Where-Object { $_.Id -ne $WorkId }) {
     foreach ($kind in @('resources', 'ports', 'migrations')) {
+      if (-not [string]::IsNullOrEmpty($Target)) { continue }
       $left = @($selected.Work.ownership.$kind)
       $right = @($other.Work.ownership.$kind)
       foreach ($value in $left) {
@@ -133,6 +137,7 @@ function Test-AgentKitOwnership {
       foreach ($rightPath in @($other.Work.ownership.paths)) {
         $rightPrefix = ([string]$rightPath) -replace '/\*\*$', ''
         if ($leftPrefix -eq $rightPrefix -or $leftPrefix.StartsWith($rightPrefix + '/') -or $rightPrefix.StartsWith($leftPrefix + '/')) {
+          if (-not [string]::IsNullOrEmpty($Target) -and -not ($Target -eq $rightPrefix -or $Target.StartsWith($rightPrefix + '/') -or $rightPrefix.StartsWith($Target + '/'))) { continue }
           $conflicts += [pscustomobject]@{ WorkId = $other.Id; Kind = 'paths'; Value = "$leftPath|$rightPath" }
         }
       }
@@ -252,7 +257,7 @@ function Test-AgentKitReadOnlyCommand {
   [CmdletBinding()]
   param([AllowEmptyString()][AllowNull()][string]$Command)
   if ([string]::IsNullOrWhiteSpace($Command)) { return $false }
-  foreach ($mark in '>', '<', '||', '&', ';', '`', '$(', '${', '(', "`n", "`r") {
+  foreach ($mark in '>', '<', '||', '&', ';', '`', '$(', '${', '(', '{', "`n", "`r") {
     if ($Command.Contains($mark)) { return $false }
   }
   foreach ($segment in $Command.Split('|')) {
@@ -263,44 +268,157 @@ function Test-AgentKitReadOnlyCommand {
 
 # Tek bir boru parcasi. Bayrak kontrolu tirnak ve ters bolu silinmis metin
 # uzerinde yapilir: kabuk '-ex''ec' yazimini -exec olarak calistirir.
-# ak_readonly_segment (lib.sh) ile parite.
+# ak_readonly_segment (lib.sh) ile parite. Komut adi buyuk/kucuk harf
+# duyarsizdir; secenekler DUYARLIDIR (-ceq, -ccontains): git -c ile -C ayni
+# sayilirsa pager uzerinden komut calistirilabilir.
 function Test-AgentKitReadOnlySegment {
   [CmdletBinding()]
   param([AllowEmptyString()][AllowNull()][string]$Segment)
   if ([string]::IsNullOrWhiteSpace($Segment)) { return $false }
   $plain = $Segment -replace "['`"\\]", ''
   $parts = $Segment.Trim() -split '\s+'
-  $verb = $parts[0]
-  if (@('ls', 'cat', 'head', 'tail', 'wc', 'pwd', 'echo', 'grep', 'jq') -contains $verb) { return $true }
-  if ($verb -eq 'rg') {
+  $verb = $parts[0].ToLowerInvariant()
+  $plainArgs = @(@($plain.Trim() -split '\s+') | Select-Object -Skip 1)
+  $simple = @(
+    'ls', 'cat', 'head', 'tail', 'wc', 'pwd', 'echo', 'grep', 'egrep', 'fgrep', 'jq', 'cut',
+    'get-content', 'gc', 'get-childitem', 'gci', 'dir', 'get-item', 'get-location', 'test-path', 'resolve-path',
+    'select-object', 'select', 'select-string', 'sls', 'measure-object', 'measure', 'sort-object',
+    'format-table', 'ft', 'format-list', 'fl', 'out-string'
+  )
+  if ($simple -ccontains $verb) { return $true }
+  if ($verb -ceq 'rg') {
     # --pre her dosya icin keyfi bir komut calistirir.
     return (-not $plain.Contains('--pre'))
   }
-  if ($verb -eq 'find') {
+  if ($verb -ceq 'find') {
     foreach ($flag in '-exec', '-ok', '-delete', '-fprint', '-fls') {
       if ($plain.Contains($flag)) { return $false }
     }
     return $true
   }
-  if ($verb -eq 'git' -and $parts.Count -ge 2) {
+  if ($verb -ceq 'sort') {
+    # -o ve --output dosyaya yazar; --compress-program komut calistirir.
+    foreach ($arg in $plainArgs) {
+      if ($arg.StartsWith('--output', [StringComparison]::Ordinal) -or $arg.StartsWith('--compress-program', [StringComparison]::Ordinal) -or $arg -cmatch '^-[^-]*o') { return $false }
+    }
+    return $true
+  }
+  if ($verb -ceq 'git') {
     # --output diff/log ciktisini dosyaya yazar.
     if ($plain.Contains('--output')) { return $false }
-    return (@('status', 'log', 'diff', 'show', 'rev-parse') -contains $parts[1])
+    return (Test-AgentKitReadOnlyGit -Arguments $plainArgs)
   }
   return $false
+}
+
+# ak_readonly_git (lib.sh) ile PARITE. Genel secenekten yalniz -C ve
+# --no-pager gecer.
+function Test-AgentKitReadOnlyGit {
+  param([AllowEmptyCollection()][AllowNull()][string[]]$Arguments)
+  $list = @($Arguments)
+  $i = 0
+  while ($i -lt $list.Count) {
+    $arg = $list[$i]
+    if ($arg -ceq '-C') { if ($i + 1 -ge $list.Count) { return $false }; $i += 2; continue }
+    if ($arg -ceq '--no-pager') { $i++; continue }
+    if ($arg.StartsWith('-', [StringComparison]::Ordinal)) { return $false }
+    break
+  }
+  if ($i -ge $list.Count) { return $false }
+  $sub = $list[$i]
+  $rest = @($list | Select-Object -Skip ($i + 1))
+  if (@('status', 'log', 'diff', 'show', 'rev-parse', 'ls-files', 'blame', 'describe') -ccontains $sub) { return $true }
+  switch -CaseSensitive ($sub) {
+    'worktree' { return ($rest.Count -ge 1 -and $rest[0] -ceq 'list') }
+    'stash' { return ($rest.Count -ge 1 -and ($rest[0] -ceq 'list' -or $rest[0] -ceq 'show')) }
+    'remote' {
+      if ($rest.Count -eq 0) { return $true }
+      if ($rest[0] -ceq '-v' -or $rest[0] -ceq '--verbose') { return ($rest.Count -eq 1) }
+      return ($rest[0] -ceq 'get-url' -or $rest[0] -ceq 'show')
+    }
+    'branch' { return (Test-AgentKitReadOnlyGitBranch -Arguments $rest) }
+  }
+  return $false
+}
+
+# ak_readonly_git_branch (lib.sh) ile PARITE. `git branch ad` dal olusturur;
+# konumsal arguman yalniz liste kipini acan secenekle kabul edilir.
+function Test-AgentKitReadOnlyGitBranch {
+  param([AllowEmptyCollection()][AllowNull()][string[]]$Arguments)
+  $listFlags = @('-l', '--list', '--contains', '--no-contains', '--merged', '--no-merged', '--points-at')
+  $listPrefixes = @('--contains=', '--no-contains=', '--merged=', '--no-merged=', '--points-at=')
+  $okFlags = @('-a', '--all', '-r', '--remotes', '-v', '-vv', '--verbose', '--show-current', '-i', '--ignore-case', '--color', '--no-color', '--column', '--no-column', '--no-abbrev', '--omit-empty')
+  $okPrefixes = @('--color=', '--column=', '--sort=', '--format=', '--abbrev=')
+  $isList = $false
+  $positional = $false
+  foreach ($arg in @($Arguments)) {
+    if ($listFlags -ccontains $arg) { $isList = $true; continue }
+    if (@($listPrefixes | Where-Object { $arg.StartsWith($_, [StringComparison]::Ordinal) }).Count -gt 0) { $isList = $true; continue }
+    if ($okFlags -ccontains $arg) { continue }
+    if (@($okPrefixes | Where-Object { $arg.StartsWith($_, [StringComparison]::Ordinal) }).Count -gt 0) { continue }
+    if ($arg.StartsWith('-', [StringComparison]::Ordinal)) { return $false }
+    $positional = $true
+  }
+  return (-not $positional -or $isList)
 }
 
 # Salt okunur MCP araci siniflandirmasi. ak_readonly_mcp_tool (lib.sh) ile
 # birebir ayni davranir; parite testi readonly-command.sh icinde. Karar
 # yalniz mcp__<sunucu>__<eylem> adindaki eylemin fiilinden verilir.
+# Fiile uymayan istemci arayuzu araclari acik listededir.
 # Fail-closed: taninmayan her MCP araci mutasyondur.
 function Test-AgentKitReadOnlyMcpTool {
   [CmdletBinding()]
   param([AllowEmptyString()][AllowNull()][string]$Tool)
-  if ([string]::IsNullOrEmpty($Tool) -or $Tool -cnotmatch '^mcp__.+__.+$') { return $false }
+  if ([string]::IsNullOrEmpty($Tool)) { return $false }
+  $interface = @(
+    'mcp__ccd_turn__update_plan', 'mcp__ccd_session__mark_chapter', 'mcp__ccd_view__?*',
+    'mcp__visualize__read_me', 'mcp__visualize__show_widget',
+    'mcp__claude-artifacts__guide', 'mcp__claude-artifacts__describe_capabilities',
+    'mcp__Claude_Browser__find', 'mcp__Claude_Browser__tabs_context', 'mcp__Claude_Browser__preview_logs'
+  )
+  foreach ($pattern in $interface) { if ($Tool -clike $pattern) { return $true } }
+  if ($Tool -cnotmatch '^mcp__.+__.+$') { return $false }
   $action = $Tool.Substring($Tool.LastIndexOf('__') + 2)
   if ($action -cmatch '_and_|_or_') { return $false }
   return ($action -cmatch '^(get|list|read|search)(_.+|[A-Z].*)?$')
+}
+
+# ak_relative_target (lib.sh) ile PARITE. Kind: inside | outside | unknown.
+# `..` veya `.` parcasi iceren yol cozulmez (unknown): muhafazakar karar.
+function Resolve-AgentKitTarget {
+  [CmdletBinding()]
+  param(
+    [Parameter(Mandatory = $true)][string]$Root,
+    [AllowEmptyString()][AllowNull()][string]$Target
+  )
+  $unknown = [pscustomobject]@{ Kind = 'unknown'; Relative = $null }
+  if ([string]::IsNullOrWhiteSpace($Target)) { return $unknown }
+  $slashed = $Target -replace '\\', '/'
+  if (('/' + $slashed + '/') -match '/\.{1,2}/') { return $unknown }
+  $windows = [IO.Path]::DirectorySeparatorChar -eq '\'
+  # MSYS bicimi (/d/x) Windows'ta D:/x olarak okunur.
+  if ($windows -and $slashed -match '^/([A-Za-z])/(.*)$') { $slashed = $Matches[1] + ':/' + $Matches[2] }
+  try {
+    $full = if ([IO.Path]::IsPathRooted($slashed)) { $slashed } else { Join-Path $Root $slashed }
+    $full = [IO.Path]::GetFullPath($full)
+    $rootFull = [IO.Path]::GetFullPath($Root).TrimEnd('\', '/')
+  } catch { return $unknown }
+  $comparison = if ($windows) { [StringComparison]::OrdinalIgnoreCase } else { [StringComparison]::Ordinal }
+  $prefix = $rootFull + [IO.Path]::DirectorySeparatorChar
+  if ($full.StartsWith($prefix, $comparison)) {
+    return [pscustomobject]@{ Kind = 'inside'; Relative = ($full.Substring($prefix.Length) -replace '\\', '/').TrimEnd('/') }
+  }
+  return [pscustomobject]@{ Kind = 'outside'; Relative = $null }
+}
+
+# ak_work_record_path (lib.sh) ile PARITE. Is kaydi yazimlari kapidan
+# muaftir; sahiplik yalniz bu dosyalar duzenlenerek cozulur.
+function Test-AgentKitWorkRecordPath {
+  [CmdletBinding()]
+  param([AllowEmptyString()][AllowNull()][string]$Relative)
+  if ([string]::IsNullOrEmpty($Relative)) { return $false }
+  return ($Relative -cmatch '^\.agents/(changes|runtime)/.+')
 }
 
 # --- Claude hook kaynagi ---------------------------------------------------
@@ -476,6 +594,8 @@ Export-ModuleMember -Function @(
   'Limit-AgentKitContext',
   'Get-AgentKitWorkSummary',
   'Test-AgentKitReadOnlyCommand',
+  'Resolve-AgentKitTarget',
+  'Test-AgentKitWorkRecordPath',
   'Test-AgentKitReadOnlyMcpTool',
   'Get-AgentKitClaudeHookSource',
   'Get-AgentKitCodexHookSource'

@@ -6,6 +6,20 @@ Kapalı geliştirme dönemine ait mühendislik günlüğü [`.agents/CHANGELOG.m
 
 ## [Yayınlanmadı]
 
+## [1.2.0] - 2026-12-08
+
+Küçük sürüm. Mutasyon kapısı artık kendini kilitlemiyor: hedef dosyaya bakıyor, iş kaydı yazımlarını serbest bırakıyor ve tanı komutlarını daha geniş tanıyor.
+
+### Düzeltildi
+
+- **`AKE202` artık hedef dosyaya bakıyor.** Önceden iki aktif işin herhangi bir yolu çakışınca projedeki her yazma reddediliyordu, çakışmayla ilgisi olmayan dosyalar da. `team` profilinde `Write`/`Edit` artık yalnız hedef dosya diğer işin çakışan yolunun altındaysa engelleniyor; diğer durumda çakışma uyarı olarak gösteriliyor. Hedefi bilinmeyen araçlarda (kabuk, MCP, `apply_patch`) davranış değişmedi.
+- **Kapı kendi kendini kilitlemiyor.** Sahipliği çözmenin tek yolu `work.json` düzenlemek ya da `close-work` ile işi kapatmaktı, ama bu yazımlar da reddediliyordu. `.agents/changes/**` ve `.agents/runtime/**` yazımları artık kapıdan muaf; `start-work` da `team` profilinde iş kaydını engellenmeden oluşturuyor. `..` içeren yol muafiyeti kullanamaz.
+- **İstemci arayüzü araçları kapıya takılmıyor.** `update_plan` (görev listesi), `mark_chapter`, pano gösterme ve sohbet içi görsel gibi fiil kuralına uymayan araçlar adlarıyla açık listeye alındı.
+
+### Değişti
+
+- **Salt okunur komut listesi genişledi.** `git branch` (yalnız listeleme), `git worktree list`, `git stash list/show`, `git remote -v`, `git ls-files`, `git blame`, `git describe`, `git -C <dizin>`, `egrep`, `fgrep`, `cut`, `sort` ve PowerShell okuma cmdlet'leri (`Get-Content`, `Get-ChildItem`, `Select-Object`, `Select-String` ve diğerleri) artık kapıdan geçiyor. `git branch ad`, `git -c`, `sort -o` ve betik bloğu (`{ }`) içeren komut mutasyon sayılır.
+
 ## [1.1.0] - 2026-10-13
 
 Küçük sürüm. `solo` profilde gereksiz `AKE203` uyarısı susturuldu; oturum başı özeti, kayıt güncelliği uyarısı, `update` önizlemesi ve Codex eval desteği eklendi.

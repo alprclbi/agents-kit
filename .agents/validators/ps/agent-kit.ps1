@@ -263,6 +263,20 @@ function Invoke-PreToolUse {
   } elseif ($toolName -like 'mcp__*') {
     $readOnly = Test-AgentKitReadOnlyMcpTool -Tool $toolName
   }
+  # Dosya yazan araclarda hedef yol okunur; is kaydi yazimlari muaftir.
+  # Hedef bilinmiyorsa (kabuk, MCP, apply_patch) karar muhafazakardir. sh PARITE.
+  $target = [pscustomobject]@{ Kind = 'unknown'; Relative = $null }
+  if (@('Write', 'Edit', 'MultiEdit', 'NotebookEdit') -ccontains $toolName) {
+    $toolInput = $null
+    if ($hook.PSObject.Properties.Name -contains 'tool_input') { $toolInput = $hook.tool_input } elseif ($hook.PSObject.Properties.Name -contains 'toolInput') { $toolInput = $hook.toolInput }
+    $targetRaw = ''
+    if ($null -ne $toolInput) {
+      if ($toolInput.PSObject.Properties.Name -contains 'file_path') { $targetRaw = [string]$toolInput.file_path }
+      elseif ($toolInput.PSObject.Properties.Name -contains 'notebook_path') { $targetRaw = [string]$toolInput.notebook_path }
+    }
+    $target = Resolve-AgentKitTarget -Root $Root -Target $targetRaw
+    if ($target.Kind -eq 'inside' -and (Test-AgentKitWorkRecordPath -Relative $target.Relative)) { $readOnly = $true }
+  }
   $diagnostics = New-Object 'System.Collections.Generic.List[object]'
   $decision = 'allow'
   if (-not $readOnly) {
@@ -272,8 +286,19 @@ function Invoke-PreToolUse {
     if ($resolution.Code -eq 0) {
       $conflicts = @(Test-AgentKitOwnership -Root $Root -WorkId $resolution.Id)
       if ($conflicts.Count -gt 0) {
-        $blocking = $profile -ne 'solo'
-        $diagnostics.Add((New-AgentKitDiagnostic -Code 'AKE202' -Severity $(if ($blocking) { 'error' } else { 'warning' }) -Blocking $blocking -Message 'Kaynak sahipliği çakışıyor.' -Path '.agents/changes/active' -Remediation 'Sahipliği çözmeden mutasyon yapma.'))
+        # Hedef dosya biliniyorsa yalniz o dosyayi kapsayan cakisma engeller.
+        $blockingConflicts = $conflicts
+        if ($target.Kind -eq 'inside') { $blockingConflicts = @(Test-AgentKitOwnership -Root $Root -WorkId $resolution.Id -Target $target.Relative) }
+        elseif ($target.Kind -eq 'outside') { $blockingConflicts = @() }
+        $first = $conflicts[0]
+        if ($profile -ne 'solo' -and $blockingConflicts.Count -gt 0) {
+          $hit = $blockingConflicts[0]
+          $diagnostics.Add((New-AgentKitDiagnostic -Code 'AKE202' -Severity 'error' -Blocking $true -Message "Kaynak sahipliği çakışması: $($hit.WorkId):$($hit.Kind):$($hit.Value)" -Path '.agents/changes/active' -Remediation 'Çakışan yola yazma; sahipliği work.json içinde çöz veya işi kapat.'))
+        } elseif ($profile -ne 'solo') {
+          $diagnostics.Add((New-AgentKitDiagnostic -Code 'AKE202' -Severity 'warning' -Blocking $false -Message "Kaynak sahipliği çakışması: $($first.WorkId):$($first.Kind):$($first.Value) (hedef dosya çakışan yolda değil)" -Path '.agents/changes/active' -Remediation 'Çakışan yola yazmadan önce sahipliği çöz.'))
+        } else {
+          $diagnostics.Add((New-AgentKitDiagnostic -Code 'AKE202' -Severity 'warning' -Blocking $false -Message "Kaynak sahipliği çakışması: $($first.WorkId):$($first.Kind):$($first.Value)" -Path '.agents/changes/active' -Remediation 'Sahipliği çözmeden ortak kaynağı değiştirme.'))
+        }
       }
     }
     if (@($diagnostics | Where-Object { $_.blocking }).Count -gt 0) { $decision = 'deny' }

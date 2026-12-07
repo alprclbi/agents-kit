@@ -30,7 +30,8 @@ trap cleanup_pcd EXIT HUP INT TERM
 
 fail=0
 
-jq -r 'keys[]' "$catalog" | LC_ALL=C sort -u > "$tmp/catalog"
+# Windows jq'su satir sonuna CR ekler; karsilastirmayi bozar.
+jq -r 'keys[]' "$catalog" | tr -d '\r' | LC_ALL=C sort -u > "$tmp/catalog"
 sed -n 's/^### \(AK[EWS][0-9][0-9][0-9]\)[[:space:]]*$/\1/p' "$doc" | LC_ALL=C sort > "$tmp/headings"
 sed -n 's/^| `\(AK[EWS][0-9][0-9][0-9]\)` |.*/\1/p' "$doc" | LC_ALL=C sort > "$tmp/table"
 
@@ -48,7 +49,7 @@ while IFS= read -r code; do
   if ! grep -Fxq "$code" "$tmp/headings"; then
     printf 'E_PCD_CATALOG_UNDOCUMENTED %s\n' "$code" >&2; fail=1; continue
   fi
-  meaning=$(jq -r --arg c "$code" '.[$c]' "$catalog")
+  meaning=$(jq -r --arg c "$code" '.[$c]' "$catalog" | tr -d '\r')
   section=$(awk -v h="### $code" '$0==h {on=1; next} on && /^### / {exit} on {print}' "$doc")
   printf '%s\n' "$section" | grep -Fxq "**Anlam:** $meaning" \
     || { printf 'E_PCD_MEANING_DRIFT %s: katalog "%s"\n' "$code" "$meaning" >&2; fail=1; }
