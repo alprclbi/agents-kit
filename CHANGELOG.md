@@ -6,6 +6,10 @@ Kapalı geliştirme dönemine ait mühendislik günlüğü [`.agents/CHANGELOG.m
 
 ## [Yayınlanmadı]
 
+### Düzeltildi
+
+- **Eski kurulumdan göç plugin'i projede kapalı bırakmıyor.** Dosya tabanlı eski kurulum, hook'lar iki kez çalışmasın diye `.claude/settings.json` içine `"agents-kit@agents-kit": false` yazıyordu. `init` göçü hook bloğunu çıkarıp bu girdiyi bırakıyordu; sonuçta projede hiç hook çalışmıyor ve arayüzdeki "Etkinleştir" düğmesi etkisiz kalıyordu (proje ayarı kullanıcı ayarını ezer). Göç artık bu girdiyi de kaldırıyor.
+
 ### Değişti
 
 - **Test paketi paralel koşuyor.** `run.sh` statik testleri ve kabul durumlarını aynı anda çalıştırıyor (`AGENTS_KIT_TEST_JOBS`, varsayılan çekirdek sayısı, en fazla 8). Parite testleri PowerShell'i durum başına değil tek süreçte açıyor. Windows'ta tam koşu yaklaşık 5 dk 50 sn'den 1 dk 15 sn'ye indi.
