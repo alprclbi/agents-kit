@@ -176,9 +176,10 @@ marketplace yenilenmeden aktif olmaz.
 
 Bir kez yapman yeterli:
 
-1. Claude Code oturumunda `/plugin` yaz.
-2. **Marketplaces** sekmesinde `agents-kit` marketplace'ini seç.
-3. Otomatik güncellemeyi aç.
+1. Terminalde `claude` yazıp bir oturum aç. Claude masaüstü uygulamasının
+   `/plugin` ekranında bu seçenek yok; terminal oturumu gerekir.
+2. `/plugin` yaz, **Marketplaces** sekmesinde `agents-kit` marketplace'ini seç.
+3. Otomatik güncellemeyi aç, `/exit` ile çık.
 
 Bundan sonra yeni sürüm kendiliğinden kurulur: oturumda ilk mesajdan sonra 10
 dakikaya kadar içinde kontrol edilir. Güncelleme olursa

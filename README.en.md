@@ -186,9 +186,11 @@ stays inactive until the marketplace is refreshed.
 
 You only need to do this once:
 
-1. In a Claude Code session, type `/plugin`.
-2. On the **Marketplaces** tab, select the `agents-kit` marketplace.
-3. Turn auto-update on.
+1. Type `claude` in a terminal to open a session. The `/plugin` screen of the
+   Claude desktop app does not have this option; you need a terminal session.
+2. Type `/plugin`, then select the `agents-kit` marketplace on the
+   **Marketplaces** tab.
+3. Turn auto-update on, then leave with `/exit`.
 
 From then on new versions install themselves: the check runs within ten
 minutes after your first message in a session. When an update lands you see
