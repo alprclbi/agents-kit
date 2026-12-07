@@ -1823,7 +1823,7 @@
     {
       "path": "skills/init/SKILL.md",
       "ownership": "kit-managed",
-      "sha256": "0f33e48f9ddaed3ba5f260ba493aa7270c15df726620dae15eb08f6239969cb9",
+      "sha256": "d11076b2de4713a6432697aa76db1f960cbbfeea480035de683a229c3fd495c7",
       "hashPolicy": "required"
     },
     {

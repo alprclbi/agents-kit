@@ -41,7 +41,7 @@ Kullanıcı niyetini baştan bildirdiyse sorma.
 2. **Eski dosya tabanlı kurulumu tanı:** `.agents/manifest.json` varsa göç gerekir (adım 3), yoksa adım 5.
 3. Göç yedeği: `.agents/runtime/gocis-yedek/<tarih>/`, dizin yapısı korunur.
 4. Göç. Kaldırılacak küme **iki manifestin farkından** çıkar; elle yol listesi tutma ve manifestteki `ownership` alanına bakma.
-   1. **Önce** `.claude/settings.json` içinden kitin kendi **hook bloğunu** çıkar. Dosya silmeden önce yap: ters sırada göç yarıda kalırsa hook artık olmayan `.agents/validators/...` yolunu göstermeye devam eder. `settings*.json` içindeki `"agents-kit@agents-kit": false` girdisini kaldır, `true` yazma.
+   1. **Önce** `.claude/settings.json` içinden kitin kendi **hook bloğunu** çıkar. Dosya silmeden önce yap: ters sırada göç yarıda kalırsa hook artık olmayan `.agents/validators/...` yolunu göstermeye devam eder. `settings*.json`: `"agents-kit@agents-kit": false` girdisini kaldır, `true` yazma.
    2. Kaldırılacak küme = projedeki **eski** manifestin yolları − kurulacak **yeni** sürümün kurulum seti. Sonucu `.agents/`, `.claude/` ve `.codex/` ile sınırla; repo köküne ve `.github/` altına hiç dokunma.
    3. Yalnız **hash**'i hâlâ eşleşeni kaldır. Eşleşmeyene dokunma; yedeğe al ve raporda **adıyla** işaretle.
    4. Boşalan dizinleri de kaldır.
