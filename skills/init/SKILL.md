@@ -48,9 +48,9 @@ Kullanıcı niyetini baştan bildirdiyse sorma.
    Kural fark tabanlı olduğu için her iki sette de bulunan `CLAUDE.md`, `.claude/settings.json` ve `.codex/config.toml` kendiliğinden korunur; ayrı istisna listesi tutma. Elle yol listesi her sürümde eksik kalır: 1.0.0'dan 1.2.x'e geçişte kaldırılması gereken 208 dosyanın 171'i `.agents/tests/` ve `.agents/evals/` altındadır.
 5. İskeleyi yaz: `AGENTS.md`, `CLAUDE.md`, `AGENT-KIT-START.md`, `.agents/{config.json, playbooks/, contracts/, templates/, schemas/, VERSION}`. Dokunulacak her dosyayı **önce yedekle**: `.agents/runtime/adopt-yedek/<tarih>/`.
 6. Soru 2 seçim [1] ise projeye özgü kuralları `.agents/project.md` dosyasına taşı, kit çekirdeğini `AGENTS.md` yap; kitle örtüşen kuralı tekrarlama. Seçim [2] ise yalnız kit çekirdeğini yaz.
-7. `CLAUDE.md` varsa kullanıcının içeriğini koru, kit import satırını ekle. `.claude/settings.json` varsa **alan düzeyinde birleştir**; kullanıcının hook'ları kalır; `claude-permissions.json` izinleri eklenir (`.agents/contracts/kit-management.md`).
-8. Hedef manifesti kurulan dosyalara indir. `.agents/local/preferences.md` yoksa `preferences.example.md` dosyasından oluştur. `.gitattributes` yoksa kit yolları için LF kuralıyla oluştur.
-9. **Öz denetim:** seçim [1] ise eski dosyadaki her madde yeni yerlerden birinde bulunmalı; bulunmayanı raporda işaretle.
+7. `CLAUDE.md` varsa içeriğini koru, kit import satırını ekle. `.claude/settings.json` varsa **alan düzeyinde birleştir**: kullanıcının hook'ları kalır, `claude-permissions.json` izinleri eklenir.
+8. Hedef manifesti kurulan dosyalara indir. `.agents/local/preferences.md` yoksa `preferences.example.md`'den oluştur. `.gitattributes` yoksa kit yolları için LF kuralıyla oluştur.
+9. **Öz denetim:** seçim [1] ise eski dosyadaki her madde yeni yerde bulunmalı; bulunmayanı raporda işaretle.
 10. `kit-doctor` çalıştır. Göç yapıldıysa hook'un **tam bir kez** yüklendiğini ve skill listesinde kopya olmadığını raporla.
 11. **Proje komutları:** `.agents/project.md` komut bölümü boşsa `.agents/contracts/kit-management.md` içindeki kuralla doldur.
 12. Kapanış: kaç dosya, doctor sonucu, yedek yolu, geri alma komutu, kalan adım.
