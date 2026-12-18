@@ -1,0 +1,29 @@
+#!/bin/sh
+# ORNEK: projenin tam kontrol komutu. `scripts/check.sh` olarak kopyala ve
+# yer tutuculari projenin GERCEK komutlariyla degistir; tahmin edilmis komut
+# birakma. Kaynak: .agents/project.md "Komutlar ve arac zinciri".
+#
+# Neden tek dosya: ajan, Stop hook'u ve CI ayni komutu kosturur. Uc yerde
+# uc farkli liste zamanla ayrisir; biri gecerken digeri kirmizi kalir.
+#
+# Kurallar:
+# - Basarida 0, herhangi bir hatada 0 disi cikis kodu.
+# - Iki dakikanin altinda kalmaya calis. Stop hook'u her kapanista kosar;
+#   yavas kontrol her turu bekletir. Uzun testleri CI'a birak.
+# - Ag, gizli anahtar veya kullanici onayi gerektirme; hook onlari veremez.
+# - Calisma agacini degistirme (format --write yerine --check). Degistirirse
+#   hook "agac degismedi" kisayolunu kullanamaz.
+set -eu
+cd "$(dirname -- "$0")/.."
+
+# Ornekler; kullanmadiklarini sil.
+# npm run lint
+# npm run typecheck
+# npm test
+# dotnet build --nologo -warnaserror
+# dotnet test --nologo
+# python -m pytest -q
+# cargo test --quiet
+
+printf 'scripts/check.sh: yer tutucu; komutlari .agents/project.md dosyasindan doldur.\n' >&2
+exit 1

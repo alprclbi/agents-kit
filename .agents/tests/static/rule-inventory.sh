@@ -15,13 +15,13 @@ done
 k=$(grep -c '^| .* | keep | ' "$inv" || true)
 d=$(grep -c '^| .* | delete | ' "$inv" || true)
 m=$(grep -c '^| .* | move | ' "$inv" || true)
-[ "$k" = 58 ] || { printf 'E_INV_KEEP %s (58 bekleniyor)\n' "$k" >&2; exit 2; }
-[ "$d" = 15 ] || { printf 'E_INV_DELETE %s (15 bekleniyor)\n' "$d" >&2; exit 2; }
+[ "$k" = 54 ] || { printf 'E_INV_KEEP %s (54 bekleniyor)\n' "$k" >&2; exit 2; }
+[ "$d" = 20 ] || { printf 'E_INV_DELETE %s (20 bekleniyor)\n' "$d" >&2; exit 2; }
 [ "$m" = 7 ]  || { printf 'E_INV_MOVE %s (7 bekleniyor)\n' "$m" >&2; exit 2; }
 
 # 3. Cikan her kuralin TAM METNI saklanmali.
 n=$(awk '/^### Çıkan kuralların tam metni/{f=1;next} f&&/^> /{n++} END{print n+0}' "$inv")
-[ "$n" = 22 ] || { printf 'E_INV_FULLTEXT %s (22 bekleniyor)\n' "$n" >&2; exit 2; }
+[ "$n" = 27 ] || { printf 'E_INV_FULLTEXT %s (27 bekleniyor)\n' "$n" >&2; exit 2; }
 
 # 4. Capraz dogrulama: envanterde tam metni saklanan her kural AGENTS.md'den
 #    CIKMIS olmali. Envanter ile dosya birbirini tutmuyorsa budama eksik demektir.
@@ -46,9 +46,9 @@ for probe in 'tekrarlanan hata, inceleme geri bildirimi' 'en yakın kapsamlı ta
     || { printf 'E_INV_MOVE_LOST README.md: %s\n' "$probe" >&2; exit 2; }
 done
 
-# 6. Budanmis dosyada kural sayisi 56 olmali.
+# 6. Budanmis dosyada kural sayisi 54 olmali (2026-12-18 budamasindan sonra).
 rc=$(awk '/^- /{n++} /^[0-9]+\. /{n++} END{print n+0}' AGENTS.md)
-[ "$rc" = 58 ] || { printf 'E_INV_RULECOUNT %s (58 bekleniyor)\n' "$rc" >&2; exit 2; }
+[ "$rc" = 54 ] || { printf 'E_INV_RULECOUNT %s (54 bekleniyor)\n' "$rc" >&2; exit 2; }
 
 iconv -f UTF-8 -t UTF-8 "$inv" >/dev/null || { printf 'E_INV_UTF8\n' >&2; exit 2; }
 printf 'PASS rule-inventory keep=%s delete=%s move=%s kural=%s\n' "$k" "$d" "$m" "$rc"

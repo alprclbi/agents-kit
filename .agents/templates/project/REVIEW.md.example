@@ -1,0 +1,25 @@
+# İnceleme Kuralları
+
+ÖRNEK: depo kökünde `REVIEW.md` olarak kopyala ve projeye göre düzenle. Bu
+dosya kodu yazan ajana değil, onu **inceleyen** ajana veya kişiye yazılır.
+Yazan oturumun bağlamını taşımayan taze bir inceleyici, yazanın gözden
+kaçırdığını daha kolay görür.
+
+## Önce bunlara bak
+
+- Değişiklik kabul testini karşılıyor mu, yoksa testi değiştirerek mi geçti?
+- Kontrol dışı kalan yol var mı: hata, boş değer, eşzamanlılık, yetki.
+- Herkese açık API, şema veya CLI sözleşmesi bozuldu mu; bozulduysa geçiş yolu yazılı mı.
+- Gizli anahtar, kişisel veri veya debug çıktısı diff'e girdi mi.
+
+## Projeye özgü
+
+- Mimari sınırlar ve bağımlılık yönü:
+- Bu depoda tekrar eden hata türleri:
+- Özel onay gerektiren dosyalar:
+
+## Bulgu biçimi
+
+Her bulgu: dosya ve satır, ne yanlış, neden önemli, önerilen düzeltme.
+Kesin olmayanı "şüphe" diye işaretle. Biçim ve zevk yorumu yazma; linter
+onları zaten yakalar.

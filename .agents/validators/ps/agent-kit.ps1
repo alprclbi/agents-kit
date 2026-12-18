@@ -355,6 +355,114 @@ function Add-StatusFreshnessDiagnostics {
   }
 }
 
+# PROJE KONTROLU (scripts/check.sh). sh/agent-kit.sh run_project_check ile
+# PARITE; gerekceler oradaki yorumda. Yalniz hook (json) kipinde kosar, uc
+# ardisik basarisizliktan sonra kapanisa izin verir, calisma agaci
+# degismediyse yeniden kosmaz.
+#
+# Windows'ta sh/bash aranirken $env:SystemRoot altindaki bash.exe atlanir:
+# o WSL girisidir ve projeyi baska bir dosya sisteminde calistirir.
+function Get-ProjectCheckFingerprint {
+  $git = Get-Command git -ErrorAction SilentlyContinue
+  if (-not $git) { return '' }
+  $exclude = @('--', '.', ':(exclude).agents/runtime', ':(exclude).agents/local', ':(exclude).agents/logs')
+  $builder = New-Object System.Text.StringBuilder
+  $previousPreference = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
+  try {
+    $head = @(& $git.Source -C $Root rev-parse --verify -q HEAD 2>$null)
+    if ($LASTEXITCODE -ne 0 -or $head.Count -eq 0) { return '' }
+    [void]$builder.AppendLine([string]$head[0])
+    foreach ($line in @(& $git.Source -C $Root -c core.quotepath=off status --porcelain @exclude 2>$null)) { [void]$builder.AppendLine([string]$line) }
+    foreach ($line in @(& $git.Source -C $Root diff HEAD @exclude 2>$null)) { [void]$builder.AppendLine([string]$line) }
+    foreach ($relative in @(& $git.Source -C $Root -c core.quotepath=off ls-files -o --exclude-standard @exclude 2>$null)) {
+      $relative = [string]$relative
+      if ([string]::IsNullOrWhiteSpace($relative)) { continue }
+      $path = Join-Path $Root ($relative -replace '/', '\')
+      if (Test-Path -LiteralPath $path -PathType Leaf) {
+        [void]$builder.AppendLine("$relative $((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant())")
+      }
+    }
+  } catch { return '' } finally { $ErrorActionPreference = $previousPreference }
+  $sha = [System.Security.Cryptography.SHA256]::Create()
+  try {
+    $bytes = $sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($builder.ToString()))
+    return (($bytes | ForEach-Object { $_.ToString('x2') }) -join '')
+  } finally { $sha.Dispose() }
+}
+
+function Find-ProjectCheckShell {
+  $systemRoot = [string]$env:SystemRoot
+  foreach ($name in @('sh', 'bash')) {
+    foreach ($candidate in @(Get-Command $name -CommandType Application -All -ErrorAction SilentlyContinue)) {
+      $source = [string]$candidate.Source
+      if (-not [string]::IsNullOrEmpty($systemRoot) -and $source.StartsWith($systemRoot.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) { continue }
+      return $source
+    }
+  }
+  return $null
+}
+
+function Invoke-ProjectCheck {
+  $result = [pscustomobject]@{ State = 'skip'; Tries = 0; Output = '' }
+  if ($Format -ne 'json') { return $result }
+  if (-not [string]::IsNullOrEmpty([string]$env:AGENTS_KIT_IN_PROJECT_CHECK)) { return $result }
+  $checkScript = Join-Path $Root 'scripts\check.sh'
+  if (-not (Test-Path -LiteralPath $checkScript -PathType Leaf)) { return $result }
+  $runtime = Join-Path $Root '.agents\runtime'
+  if (-not (Test-Path -LiteralPath $runtime -PathType Container)) { [void](New-Item -ItemType Directory -Path $runtime -Force) }
+  $passPath = Join-Path $runtime 'project-check.pass'
+  $triesPath = Join-Path $runtime 'project-check.tries'
+  $fingerprint = Get-ProjectCheckFingerprint
+  if (-not [string]::IsNullOrEmpty($fingerprint) -and (Test-Path -LiteralPath $passPath -PathType Leaf)) {
+    if (([string](Get-Content -LiteralPath $passPath -Raw)).Trim() -eq $fingerprint) { $result.State = 'unchanged'; return $result }
+  }
+  $shell = Find-ProjectCheckShell
+  if ($null -eq $shell) { $result.State = 'no_shell'; return $result }
+  $previousPreference = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
+  $env:AGENTS_KIT_IN_PROJECT_CHECK = '1'
+  $lines = @()
+  $exitCode = 1
+  Push-Location -LiteralPath $Root
+  try {
+    $lines = @($null | & $shell 'scripts/check.sh' 2>&1 | ForEach-Object { [string]$_ })
+    $exitCode = $LASTEXITCODE
+  } finally {
+    Pop-Location
+    Remove-Item Env:AGENTS_KIT_IN_PROJECT_CHECK -ErrorAction SilentlyContinue
+    $ErrorActionPreference = $previousPreference
+  }
+  if ($exitCode -eq 0) {
+    Remove-Item -LiteralPath $triesPath -Force -ErrorAction SilentlyContinue
+    # Parmak izi kontrolden SONRA alinir (sh ile parite).
+    $fingerprint = Get-ProjectCheckFingerprint
+    if ([string]::IsNullOrEmpty($fingerprint)) { Remove-Item -LiteralPath $passPath -Force -ErrorAction SilentlyContinue }
+    else { Set-Content -LiteralPath $passPath -Value $fingerprint -Encoding ascii }
+    $result.State = 'pass'
+    return $result
+  }
+  Remove-Item -LiteralPath $passPath -Force -ErrorAction SilentlyContinue
+  $tries = 0
+  if (Test-Path -LiteralPath $triesPath -PathType Leaf) {
+    $text = ([string](Get-Content -LiteralPath $triesPath -Raw)).Trim()
+    if ($text -match '^[0-9]+$') { $tries = [int]$text }
+  }
+  $tries++
+  if ($tries -ge 3) {
+    Remove-Item -LiteralPath $triesPath -Force -ErrorAction SilentlyContinue
+    $result.State = 'gave_up'
+  } else {
+    Set-Content -LiteralPath $triesPath -Value ([string]$tries) -Encoding ascii
+    $result.State = 'fail'
+  }
+  $result.Tries = $tries
+  $tail = (@($lines | Select-Object -Last 60) -join "`n")
+  if ($tail.Length -gt 6000) { $tail = $tail.Substring($tail.Length - 6000) }
+  $result.Output = $tail
+  return $result
+}
+
 function Invoke-StopCheck {
   # Kit kurulu degil: kapatilacak is kaydi da, uzlastirilacak artifact yolu
   # da yok. Invoke-PreToolUse ile ayni gerekce. sh PARITE.
@@ -378,10 +486,30 @@ function Invoke-StopCheck {
     if ($blocking) {
       $reason = "Agents Kit kapanış kapısı engelledi: $codes. Artifact yollarını uzlaştır ve yeniden doğrula."
       Write-Result ([pscustomobject]@{ decision = 'block'; reason = $reason; systemMessage = $reason })
-    } elseif (-not [string]::IsNullOrEmpty($codes)) {
+      return
+    }
+    $message = ''
+    if (-not [string]::IsNullOrEmpty($codes)) {
       # Kod tek basina anlamsizdir; uyarinin kendisi de basilir (sh ile parite).
       $details = @($diagnostics | ForEach-Object { "$($_.code): $($_.message)" }) -join "`n"
-      Write-Result ([pscustomobject]@{ continue = $true; systemMessage = "Agents Kit kapanış uyarısı: $codes.`n$details" })
+      $message = "Agents Kit kapanış uyarısı: $codes.`n$details"
+    }
+    $check = Invoke-ProjectCheck
+    $note = ''
+    switch ($check.State) {
+      'fail' {
+        $reason = "Agents Kit proje kontrolü başarısız (scripts/check.sh, deneme $($check.Tries)/3). Hataları düzelt; kontrol bir sonraki duruşta yeniden koşar.`n--- çıktının sonu ---`n$($check.Output)"
+        Write-Result ([pscustomobject]@{ decision = 'block'; reason = $reason; systemMessage = "Agents Kit proje kontrolü başarısız (deneme $($check.Tries)/3)." })
+        return
+      }
+      'gave_up' { $note = 'Agents Kit proje kontrolü üç denemede geçmedi; kapanışa izin verildi. Birleştirmeden önce scripts/check.sh komutunu yeniden çalıştır.' }
+      'no_shell' { $note = 'Agents Kit: scripts/check.sh bulundu ama çalıştıracak sh/bash yok; proje kontrolü atlandı.' }
+    }
+    if (-not [string]::IsNullOrEmpty($note)) {
+      if ([string]::IsNullOrEmpty($message)) { $message = $note } else { $message = "$message`n$note" }
+    }
+    if (-not [string]::IsNullOrEmpty($message)) {
+      Write-Result ([pscustomobject]@{ continue = $true; systemMessage = $message })
     } else {
       Write-Result ([pscustomobject]@{ continue = $true })
     }

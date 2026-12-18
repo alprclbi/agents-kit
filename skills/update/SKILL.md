@@ -17,7 +17,7 @@ Plugin kökü çözülemiyorsa dur ve bildir; tahminle bir dizin seçme.
 
 ## Kapsam
 
-Yalnız iskele: `AGENTS.md`, `AGENT-KIT-START.md` ve `.agents/{config.json, playbooks/, contracts/, templates/, schemas/, VERSION}`.
+Yalnız iskele: `AGENTS.md`, `AGENT-KIT-START.md` ve `.agents/{config.json, playbooks/, contracts/, templates/, schemas/, VERSION}`. İstisna: adım 5a.
 
 `CLAUDE.md` ayrı kuralla yönetilir (adım 4a); içeriği **hiçbir koşulda** yeni sürümle değiştirilmez.
 
@@ -39,6 +39,7 @@ Bunlara hiçbir koşulda yazma.
 4. Kalan her iskele yolu için kurulu hash ile mevcut dosya hash'ini karşılaştır. Fark varsa kullanıcı o dosyayı elle değiştirmiştir: **önce yedekle** (`.agents/runtime/update-yedek/<tarih>/`, dizin yapısı korunur), sonra yeni sürümü yaz.
 4a. `CLAUDE.md` bu kuralın dışındadır. Dosya kullanıcının kendi proje talimatlarını taşır; hash farkı "bozulmuş" değil, "kullanıcı kendi kurallarını yazmış" demektir. Yalnız kitin **import bloğunun** güncel ve dosyada bulunduğunu doğrula; eksikse başa ekle. Kullanıcının satırlarına dokunma, dosyayı yeni sürümle değiştirme. Bu kural `init` adım 7 ile aynıdır; ikisi çelişirse `init` esastır.
 5. Yeni sürümde olup projede olmayan iskele yollarını ekle. Çıkarılmış ve kullanıcının değiştirmediği yolları kaldır; değiştirdiği yolu kaldırma, yedeğe taşı.
+5a. Plugin sürümündeki `.agents/templates/project/claude-permissions.json` listesinden eksik izin kurallarını ekle (`.agents/contracts/kit-management.md`, İzin kuralları).
 6. Eksik opsiyonel dosyaları oluştur: `.agents/local/preferences.md` yoksa `preferences.example.md` dosyasından, `.gitattributes` yoksa kit yolları için LF kuralıyla. Var olana dokunma.
 7. Hedef manifesti gerçekten kurulu dosyalara indir; kaynak manifest kitin kendi deposunu anlatır.
 8. `kit-doctor` ve manifest check çalıştır. Başarısızlıkta yedekten geri dönüş yolunu göster.

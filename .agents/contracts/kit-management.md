@@ -40,6 +40,15 @@ Kurulumdan sonra `.agents/project.md` boş şablon kalırsa ajan her oturumda ko
 - Tek bir evet/hayır onayı istenir; kullanıcı listeden satır çıkarabilir. Yalnız onaylanan satırlar yazılır, yazılan her satır kaynağını taşır.
 - Aday yoksa veya kullanıcı reddederse soru tekrarlanmaz; bölüm olduğu gibi kalır ve kapanış raporu bunu bir satırla söyler.
 
+## İzin kuralları
+
+Sert kurallar metinde değil istemcinin izin katmanında durur: `deny` istem olmadan engeller, `ask` kullanıcıya sorar. Kanonik liste `.agents/templates/project/claude-permissions.json` dosyasıdır.
+
+- `init` ve `update` listeyi projenin `.claude/settings.json` dosyasına **ekleyerek** birleştirir: projede olmayan `deny` ve `ask` girdisi eklenir.
+- Kullanıcının kendi girdisi silinmez, değiştirilmez, listeler arasında taşınmaz. Aynı kural kullanıcının `allow` listesindeyse eklenmez; kapanış raporu adıyla söyler.
+- Dosya yazılmadan önce yedeklenir. Dosya yoksa yalnız `permissions` bloğuyla oluşturulur. Hook bloğuna dokunulmaz.
+- Korunan yollar (`.claude/settings.json`, `scripts/check.sh`, kabul testleri, CI) `ask` listesindedir, `deny` değil: `deny` kullanıcının istediği güncellemeyi ve ajanın yeni kabul testi yazmasını da imkânsız kılar.
+
 ## Doğrulama
 
 - Boş repo, mevcut talimat, modified managed, base içeriği eksik ve remove-preserves-work fixture'ları çalıştırılır.

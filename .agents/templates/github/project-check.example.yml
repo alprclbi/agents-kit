@@ -1,0 +1,27 @@
+# Opt-in örnektir; doğrudan `.github/workflows` altına kopyalanmaz.
+# `{{PINNED_SHA}}`, resmi actions/checkout sürümünün doğrulanmış tam commit SHA'sı ile çözülmelidir.
+# Çözülmemiş token, mevcut workflow diff'i ve açık kullanıcı onayı olmadan etkinleştirme.
+#
+# Ajanın yerelde koşturduğu `scripts/check.sh` her PR'da burada da koşar.
+# Yol filtresi yok: kontrol yalnız bazı değişikliklerde koşarsa dal kuralı
+# onu zorunlu tutamaz. Secret kullanmaz; fork PR'larında da güvenle koşar.
+# Dal kuralında bu işi adıyla (`project-check`) zorunlu kıl.
+name: project-check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  project-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@{{PINNED_SHA}}
+      # Projenin araç zinciri kurulumu buraya (ör. setup-node, setup-dotnet);
+      # her `uses:` satırı da tam commit SHA'sı ile pinlenir.
+      - name: Tam kontrol
+        run: sh scripts/check.sh

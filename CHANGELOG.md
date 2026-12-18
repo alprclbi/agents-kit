@@ -6,6 +6,27 @@ Kapalı geliştirme dönemine ait mühendislik günlüğü [`.agents/CHANGELOG.m
 
 ## [Yayınlanmadı]
 
+## [1.3.0] - 2026-12-18
+
+Küçük sürüm. Claude Code ekibinin "Rethinking Claude Code best practices" yazısındaki ilkeler kite uygulandı: sert kurallar metinden mekanizmaya taşındı, talimat dosyası kısaldı, kalan kurallar gerekçesini taşıyor.
+
+### Eklendi
+
+- **Stop hook'u proje kontrolünü çalıştırıyor.** Projede `scripts/check.sh` varsa her kapanışta koşar. Düşerse kapanış engellenir (`decision: "block"`) ve ajan çıktının son 60 satırını görüp düzeltmeye devam eder. Üç ardışık başarısızlıktan sonra sonsuz döngü olmasın diye kapanışa uyarıyla izin verilir. Son geçen koşudan beri çalışma ağacı değişmediyse kontrol yeniden koşmaz; yalnız soru cevaplanan turlar beklemez. Yalnız hook kipinde koşar; `AGENTS_KIT_IN_PROJECT_CHECK` iç içe çağrıyı keser. sh ve PowerShell doğrulayıcıları aynı davranır. Stop hook zaman aşımı 15 sn'den 300 sn'ye çıktı.
+- **Claude Code izin kuralları.** `.agents/templates/project/claude-permissions.json` kanonik liste. `deny`: `.env` ailesini okuma ve geri alınamayan git komutları (`reset --hard`, `clean`, `restore`, `checkout --`, `stash drop`, force-push, `--no-verify`, PR birleştirme). `ask`: korumanın kendisi (`.claude/settings.json`, `scripts/check.sh`, `tests/acceptance/**`, `.github/workflows/**`). `init` ve `update` listeyi projenin `.claude/settings.json` dosyasına ekleyerek birleştirir; kullanıcının girdisine dokunmaz. Korunan yollar `deny` değil `ask`: `deny` kullanıcının istediği güncellemeyi ve ajanın yeni kabul testi yazmasını da imkânsız kılardı.
+- **Şablonlar.** `templates/project/check.sh.example` (tam kontrol komutu), `templates/project/REVIEW.md.example` (taze inceleyici için kurallar), `templates/github/project-check.example.yml` (her PR'da `scripts/check.sh`, yol filtresi yok). `project.md` şablonunda tam kontrol komutu ve kabul testi yolu alanları.
+
+### Değişti
+
+- **`AGENTS.md` kısaldı.** Modelin zaten yaptığı veya başka bir kuralın kapsadığı beş satır çıktı (uzun işte ilerleme bildirimi, §8'deki en az ayrıcalık, bağlayıcı, birincil kaynak ve araç çıktısı satırları). Tam metinleri `.agents/rule-inventory.md` içinde. §5'e `scripts/check.sh` kuralı eklendi; §5 test, §6 onay ve §7 git kuralları gerekçesini ("çünkü") taşıyor.
+- **`CLAUDE.md` artık `.agents/config.json` import etmiyor.** Profili SessionStart hook'u basıyor, `AGENTS.md` de dosyayı okumayı söylüyor. `/context` ipucu `AGENT-KIT-START.md` dosyasına taşındı.
+- **GitHub şablonları korumayı koruyor.** `CODEOWNERS.example` `.github/`, `.claude/`, `.codex/`, `scripts/check.sh` ve `tests/acceptance/` yollarını ekledi. `ruleset.example.json` artık `project-check` işini adıyla zorunlu tutuyor, kod sahibi onayı istiyor, yeni push'ta eski onayı düşürüyor ve açık inceleme yorumu bırakmıyor; `enforcement` yine `disabled`.
+
+### Notlar
+
+- Codex'te `deny`/`ask` karşılığı yok. Sandbox ve onay politikası kullanıcının kararıdır; kit `.codex/config.toml` dosyasına yazmaz. Codex'te §7 git kuralları metin olarak geçerlidir.
+- Doğrulayıcının kendi iç hatalarında çıkış kodu 3 değişmedi.
+
 ## [1.2.1] - 2026-12-08
 
 Yama sürümü. Eski kurulumdan göç artık plugin'i projede kapalı bırakmıyor; test paketi paralel koşuyor.

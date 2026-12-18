@@ -31,6 +31,8 @@ Bu şablonu `.agents/project.md` ile uzlaştır. Yalnız doğrulanmış gerçekl
 
 ## Kalite kapıları
 
+- Tam kontrol komutu (`scripts/check.sh`; Stop hook'u ve CI aynı komutu koşturur):
+- Kabul testlerinin yolu (davranışın tanımı; değişikliği önce bunlar karşılar):
 - CI zorunlulukları ve sayısal eşikler:
 - Desteklenmeyen veya isteğe bağlı kontroller:
 

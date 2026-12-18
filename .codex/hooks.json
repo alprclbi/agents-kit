@@ -37,7 +37,7 @@
             "type": "command",
             "command": "d=\"$(pwd -P)\"; while [ ! -f \"$d/.agents/validators/sh/agent-kit.sh\" ]; do [ \"$d\" != / ] || exit 3; d=\"$(dirname \"$d\")\"; done; /bin/sh \"$d/.agents/validators/sh/agent-kit.sh\" stop-check --discover-root --client codex --format json",
             "commandWindows": "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"$d = (Get-Location).Path; while (-not (Test-Path -LiteralPath (Join-Path $d '.agents\\validators\\ps\\agent-kit.ps1') -PathType Leaf)) { $p = Split-Path -Parent $d; if ([string]::IsNullOrEmpty($p) -or $p -eq $d) { throw 'AKE900 validator not found' }; $d = $p }; & (Join-Path $d '.agents\\validators\\ps\\agent-kit.ps1') stop-check -DiscoverRoot -Client codex -Format json\"",
-            "timeout": 15,
+            "timeout": 300,
             "statusMessage": "Agents Kit kapanış tutarlılığını denetliyor"
           }
         ]
