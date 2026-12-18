@@ -1,0 +1,34 @@
+{
+  "$comment": "Agents Kit izin kurallari. init ve update bu listeyi projenin .claude/settings.json dosyasina EKLEYEREK birlestirir; kullanicinin kendi kurallarini silmez. deny: geri alinamayan git komutlari ve sir dosyalari, istem yok. ask: korumanin kendisi (hook ve izin ayari, kalite kapisi, kabul testleri, CI) degisirken kullaniciya sorulur.",
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.local)",
+      "Read(./.env.*.local)",
+      "Read(./.env.production)",
+      "Bash(git reset --hard*)",
+      "Bash(git checkout -- *)",
+      "Bash(git checkout .)",
+      "Bash(git restore *)",
+      "Bash(git clean *)",
+      "Bash(git stash drop*)",
+      "Bash(git stash clear*)",
+      "Bash(git push --force*)",
+      "Bash(git push * --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * -f)",
+      "Bash(git push * -f *)",
+      "Bash(git commit *--no-verify*)",
+      "Bash(git push *--no-verify*)",
+      "Bash(gh pr merge*)",
+      "Bash(gh api *PUT*/merge*)",
+      "Bash(gh api */merge*PUT*)"
+    ],
+    "ask": [
+      "Edit(/.claude/settings.json)",
+      "Edit(/scripts/check.sh)",
+      "Edit(/tests/acceptance/**)",
+      "Edit(/.github/workflows/**)"
+    ]
+  }
+}

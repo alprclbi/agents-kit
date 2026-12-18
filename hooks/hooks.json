@@ -33,7 +33,7 @@
             "type": "command",
             "shell": "bash",
             "command": "/bin/sh \"${CLAUDE_PLUGIN_ROOT}/.agents/validators/sh/agent-kit.sh\" stop-check --root \"${CLAUDE_PROJECT_DIR}\" --client claude --format json",
-            "timeout": 15
+            "timeout": 300
           }
         ]
       }

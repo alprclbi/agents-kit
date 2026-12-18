@@ -416,6 +416,85 @@ EOF
   append_diag AKW301 warning false "Aktif işte status.md son değişiklikten eski: $fresh_work ($fresh_newer)" ".agents/changes/active/$fresh_work/status.md" 'checkpoint-work ile status.md dosyasını güncelle.'
 }
 
+# PROJE KONTROLU (scripts/check.sh).
+#
+# Projede scripts/check.sh varsa Stop hook'u onu calistirir. Kontrol duserse
+# kapanis engellenir (decision:block) ve ajan ciktinin sonunu okuyup devam
+# eder; boylece "testler yesil" kurali metin olmaktan cikar. Gerekce:
+# https://claude.dev/blog/rethinking-claude-code-best-practices/
+#
+# - Yalniz hook (json) kipinde kosar; elle stop-check cagrisi yan etkisizdir.
+# - Uc ardisik basarisizliktan sonra kapanisa izin verilir, aksi halde
+#   duzeltilemeyen bir hata ajani sonsuz donguye sokar.
+# - Son gecen kosudan beri calisma agaci degismediyse yeniden kosmaz: yalniz
+#   soru cevaplanan turlar her seferinde testi beklemesin.
+# - AGENTS_KIT_IN_PROJECT_CHECK ozyinelemeyi keser: check.sh icindeki
+#   testler stop-check cagirirsa check.sh ikinci kez calismaz.
+# ps/agent-kit.ps1 Invoke-ProjectCheck ile PARITE.
+project_check_state=skip
+project_check_tries=0
+project_check_output=''
+
+project_check_fingerprint() {
+  command -v git >/dev/null 2>&1 || return 0
+  git -C "$root" rev-parse --verify -q HEAD >/dev/null 2>&1 || return 0
+  fp_file=$(mktemp "$root/.agents/runtime/project-check-fp.XXXXXX") || return 0
+  {
+    # Kitin kendi calisma zamani ve kisisel dosyalari disarida kalir; aksi
+    # halde pass dosyasinin kendisi parmak izini her turda degistirir.
+    git -C "$root" rev-parse HEAD
+    git -C "$root" -c core.quotepath=off status --porcelain -- . ':(exclude).agents/runtime' ':(exclude).agents/local' ':(exclude).agents/logs'
+    git -C "$root" diff HEAD -- . ':(exclude).agents/runtime' ':(exclude).agents/local' ':(exclude).agents/logs'
+    git -C "$root" -c core.quotepath=off ls-files -o --exclude-standard -- . ':(exclude).agents/runtime' ':(exclude).agents/local' ':(exclude).agents/logs' | while IFS= read -r fp_rel; do
+      if [ -f "$root/$fp_rel" ]; then printf '%s %s\n' "$fp_rel" "$(file_sha256 "$root/$fp_rel")"; fi
+    done
+  } > "$fp_file" 2>/dev/null || true
+  file_sha256 "$fp_file" || true
+  rm -f -- "$fp_file"
+}
+
+run_project_check() {
+  [ "$format" = json ] || return 0
+  [ -z "${AGENTS_KIT_IN_PROJECT_CHECK:-}" ] || return 0
+  [ -f "$root/scripts/check.sh" ] || return 0
+  pc_runtime="$root/.agents/runtime"
+  mkdir -p "$pc_runtime" || return 0
+  pc_pass="$pc_runtime/project-check.pass"
+  pc_tries="$pc_runtime/project-check.tries"
+  pc_fp=$(project_check_fingerprint)
+  if [ -n "$pc_fp" ] && [ -f "$pc_pass" ] && [ "$(cat "$pc_pass")" = "$pc_fp" ]; then
+    project_check_state=unchanged
+    return 0
+  fi
+  if command -v bash >/dev/null 2>&1; then pc_runner=bash
+  elif command -v sh >/dev/null 2>&1; then pc_runner=sh
+  else project_check_state=no_shell; return 0
+  fi
+  pc_out=$(mktemp "$pc_runtime/project-check-out.XXXXXX") || return 0
+  if ( cd "$root" && AGENTS_KIT_IN_PROJECT_CHECK=1 "$pc_runner" scripts/check.sh ) > "$pc_out" 2>&1 < /dev/null; then
+    rm -f -- "$pc_tries"
+    # Parmak izi kontrolden SONRA alinir: check.sh dosya uretirse bir sonraki
+    # turda gereksiz yeniden kosu olmasin.
+    pc_fp=$(project_check_fingerprint)
+    if [ -n "$pc_fp" ]; then printf '%s\n' "$pc_fp" > "$pc_pass"; else rm -f -- "$pc_pass"; fi
+    project_check_state=pass
+  else
+    rm -f -- "$pc_pass"
+    project_check_tries=$(cat "$pc_tries" 2>/dev/null || true)
+    case "$project_check_tries" in ''|*[!0-9]*) project_check_tries=0 ;; esac
+    project_check_tries=$((project_check_tries + 1))
+    if [ "$project_check_tries" -ge 3 ]; then
+      rm -f -- "$pc_tries"
+      project_check_state=gave_up
+    else
+      printf '%s\n' "$project_check_tries" > "$pc_tries"
+      project_check_state=fail
+    fi
+    project_check_output=$(tail -n 60 "$pc_out" | tail -c 6000)
+  fi
+  rm -f -- "$pc_out"
+}
+
 emit_stop_check() {
   # Kit bu projede kurulu degil: kapatilacak is kaydi da, uzlastirilacak
   # artifact yolu da yok. pre-tool-use ile ayni gerekce: ak_profile burada
@@ -438,11 +517,33 @@ emit_stop_check() {
     if [ "$blocking" = true ]; then
       reason="Agents Kit kapanış kapısı engelledi: $codes. Artifact yollarını uzlaştır ve yeniden doğrula."
       jq -cn --arg reason "$reason" '{decision:"block",reason:$reason,systemMessage:$reason}'
-    elif [ -n "$codes" ]; then
+      return 0
+    fi
+    message=''
+    if [ -n "$codes" ]; then
       # Kod tek basina anlamsizdir; uyarinin kendisi de basilir.
       details=$(printf '%s' "$diag" | jq -r '[.[] | "\(.code): \(.message)"] | join("\n")')
       message="Agents Kit kapanış uyarısı: $codes.
 $details"
+    fi
+    run_project_check
+    note=''
+    case "$project_check_state" in
+      fail)
+        reason="Agents Kit proje kontrolü başarısız (scripts/check.sh, deneme $project_check_tries/3). Hataları düzelt; kontrol bir sonraki duruşta yeniden koşar.
+--- çıktının sonu ---
+$project_check_output"
+        jq -cn --arg reason "$reason" --arg message "Agents Kit proje kontrolü başarısız (deneme $project_check_tries/3)." '{decision:"block",reason:$reason,systemMessage:$message}'
+        return 0
+        ;;
+      gave_up) note='Agents Kit proje kontrolü üç denemede geçmedi; kapanışa izin verildi. Birleştirmeden önce scripts/check.sh komutunu yeniden çalıştır.' ;;
+      no_shell) note='Agents Kit: scripts/check.sh bulundu ama çalıştıracak sh/bash yok; proje kontrolü atlandı.' ;;
+    esac
+    if [ -n "$note" ]; then
+      if [ -n "$message" ]; then message="$message
+$note"; else message=$note; fi
+    fi
+    if [ -n "$message" ]; then
       jq -cn --arg message "$message" '{continue:true,systemMessage:$message}'
     else
       jq -cn '{continue:true}'

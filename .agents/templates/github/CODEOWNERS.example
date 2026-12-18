@@ -2,8 +2,18 @@
 # `{{OWNER}}` değerini doğrulanmış GitHub kullanıcı veya takım adıyla değiştir.
 # Açık yetki olmadan uygulanmaz; mevcut sahiplik dosyasının üzerine yazılmaz.
 # Çözülmemiş token bulunan satırları gerçek `.github/CODEOWNERS` dosyasına kopyalama.
+#
+# Korumanın kendisi (CI, ajan izinleri ve hook'lar, kalite kapısı, kabul
+# testleri) sahip onayı ister. Aksi halde ajan kendi kontrolünü gevşeten
+# değişikliği kendi PR'ında geçirebilir. Dal kuralında "code owner review"
+# açık olmalı.
 
 # / {{OWNER}}
 # /.agents/ {{OWNER}}
 # /AGENTS.md {{OWNER}}
 # /CLAUDE.md {{OWNER}}
+# /.github/ {{OWNER}}
+# /.claude/ {{OWNER}}
+# /.codex/ {{OWNER}}
+# /scripts/check.sh {{OWNER}}
+# /tests/acceptance/ {{OWNER}}

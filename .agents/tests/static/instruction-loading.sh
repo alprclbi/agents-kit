@@ -12,7 +12,9 @@ lines=$(wc -l < AGENTS.md | tr -d ' ')
 [ "$lines" -le 150 ] || printf 'W_AGENTS_TARGET_LINES %s\n' "$lines"
 
 grep -Fqx '@AGENTS.md' CLAUDE.md || { printf 'E_CLAUDE_IMPORT AGENTS.md\n' >&2; exit 2; }
-grep -Fqx '@.agents/config.json' CLAUDE.md || { printf 'E_CLAUDE_IMPORT config.json\n' >&2; exit 2; }
+# config.json import EDILMEZ: profili SessionStart hook basar, AGENTS.md de
+# oturum basinda okumayi soyler. Import her oturuma ~150 token ekliyordu.
+! grep -Fqx '@.agents/config.json' CLAUDE.md || { printf 'E_CLAUDE_IMPORT config.json gereksiz\n' >&2; exit 2; }
 grep -Fqx '@.agents/project.md' CLAUDE.md || { printf 'E_CLAUDE_IMPORT project.md\n' >&2; exit 2; }
 ! grep -Fq '@.agents/preferences.md' CLAUDE.md || { printf 'E_CLAUDE_LEGACY_IMPORT\n' >&2; exit 2; }
 [ ! -e .agents/preferences.md ] || { printf 'E_LEGACY_PREFERENCES_FILE\n' >&2; exit 2; }

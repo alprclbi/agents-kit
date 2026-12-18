@@ -64,6 +64,8 @@ Birden fazla aktif işte work-id çözümlenmeden veya sahiplik çakışması va
 
 Hook yoksa kök talimatlar geçerlidir; yalnız mekanik koruma düşer. Hook'lar normal istemci izin akışını genişletmez: engel yokken otomatik `allow` üretmez.
 
+`Stop` hook'u projede `scripts/check.sh` varsa onu da çalıştırır; düşerse kapanışı engeller, üç denemeden sonra uyarıyla bırakır. Geri alınamayan git komutları ve sır dosyası okuma Claude Code'da `deny` izin kuralıyla durur; liste `templates/project/claude-permissions.json`. Ayrıntı: `adapters/claude.md`.
+
 `PreToolUse` üç karar döndürebilir:
 
 | Karar | Ne zaman |

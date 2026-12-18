@@ -72,6 +72,11 @@ Plugin kurulumunda bu adım gerekmez.
 
 Claude Code içinde `/hooks` aç; `SessionStart`, `PreToolUse` ve `Stop`
 görünmeli. Codex'te de `/hooks` ile inceler, güven kararını sen verirsin.
+Talimat dosyalarının yüklendiğini Claude Code'da `/context` ile görürsün.
+
+Projede `scripts/check.sh` varsa `Stop` hook'u onu her kapanışta çalıştırır;
+düşerse ajan durmaz, hatayı düzeltir. Üç denemede geçmezse kapanışa izin
+verilir ve uyarı basılır. Şablon: `.agents/templates/project/check.sh.example`.
 
 Hook çalışmazsa kurallar yine geçerlidir — yalnız mekanik denetim düşer ve
 `kit-doctor` bunu raporlar.

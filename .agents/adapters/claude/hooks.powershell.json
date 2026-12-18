@@ -33,7 +33,7 @@
             "type": "command",
             "shell": "powershell",
             "command": "& \"$env:CLAUDE_PROJECT_DIR\\.agents\\validators\\ps\\agent-kit.ps1\" stop-check -Root \"$env:CLAUDE_PROJECT_DIR\" -Client claude -Format json",
-            "timeout": 15
+            "timeout": 300
           }
         ]
       }
