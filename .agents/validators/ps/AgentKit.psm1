@@ -2,7 +2,7 @@
 
 function Find-AgentKitRoot {
   [CmdletBinding()]
-  param([Parameter(Mandatory = $true)][string]$Start)
+  param([Parameter(Mandatory = $true)][string]$Start, [switch]$AllowMissing)
 
   $current = [IO.Path]::GetFullPath($Start)
   while ($true) {
@@ -11,7 +11,10 @@ function Find-AgentKitRoot {
       return $current
     }
     $parent = Split-Path -Parent $current
-    if ([string]::IsNullOrEmpty($parent) -or $parent -eq $current) { throw 'AKE900 proje kökü bulunamadı' }
+    if ([string]::IsNullOrEmpty($parent) -or $parent -eq $current) {
+      if ($AllowMissing) { return $null }
+      throw 'AKE900 proje kökü bulunamadı'
+    }
     $current = $parent
   }
 }
@@ -21,7 +24,7 @@ function Find-AgentKitRoot {
 # ak_discover_root (lib.sh) ile PARITE.
 function Resolve-AgentKitDiscoveredRoot {
   [CmdletBinding()]
-  param([Parameter(Mandatory = $true)][string]$Start)
+  param([Parameter(Mandatory = $true)][string]$Start, [switch]$AllowMissing)
 
   $git = Get-Command git -ErrorAction SilentlyContinue
   if ($git) {
@@ -39,7 +42,7 @@ function Resolve-AgentKitDiscoveredRoot {
       return [IO.Path]::GetFullPath($candidate)
     }
   }
-  return Find-AgentKitRoot -Start $Start
+  return Find-AgentKitRoot -Start $Start -AllowMissing:$AllowMissing
 }
 
 function Read-AgentKitJson {

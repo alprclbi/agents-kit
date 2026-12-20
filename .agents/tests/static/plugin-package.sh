@@ -23,8 +23,25 @@ for m in "$claude_plugin" "$codex_plugin"; do
 done
 
 # --- Codex manifesti bilesen yollarini acikca bildirmeli --------------
-jq -e '.skills == "./skills/" and .hooks == "./hooks/hooks.json"' "$codex_plugin" >/dev/null \
+jq -e '.skills == "./skills/" and .hooks == "./hooks/codex.json"' "$codex_plugin" >/dev/null \
   || { printf 'FAIL codex manifesti skills/hooks yollarini bildirmiyor\n' >&2; fail=1; }
+
+# Codex hook'larini paket kokunden ve ic ice proje dizininden test et.
+codex_hooks="$root/hooks/codex.json"
+for event in SessionStart PreToolUse Stop; do
+  command=$(jq -er --arg event "$event" '.hooks[$event][0].hooks[0].command' "$codex_hooks")
+  jq -e --arg event "$event" '.hooks[$event][0].hooks[0].commandWindows | contains("$env:PLUGIN_ROOT")' "$codex_hooks" >/dev/null
+  case "$event" in
+    SessionStart) input='{"source":"startup"}'; expected='Agents Kit' ;;
+    PreToolUse) input='{"tool_name":"Bash","tool_input":{"command":"git status"}}'; expected='"hookEventName":"PreToolUse"' ;;
+    Stop) input='{}'; expected='"continue":true' ;;
+  esac
+  output=$(cd "$root/.agents/tests" && printf '%s\n' "$input" | PLUGIN_ROOT="$root" /bin/sh -c "$command")
+  case "$output" in
+    *"$expected"*) ;;
+    *) printf 'FAIL Codex %s beklenen hook çıktısını üretmedi\n' "$event" >&2; fail=1 ;;
+  esac
+done
 
 # --- Claude katalogu -------------------------------------------------
 claude_v=$(jq -r '.plugins[0].version // empty' "$claude_market")

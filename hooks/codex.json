@@ -1,0 +1,42 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/bin/sh \"${PLUGIN_ROOT}/.agents/validators/sh/agent-kit.sh\" session-context --plugin-hook --client codex --source hook --format text",
+            "commandWindows": "[Console]::OutputEncoding = [Text.Encoding]::UTF8; powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File (Join-Path $env:PLUGIN_ROOT '.agents/validators/ps/agent-kit.ps1') session-context -PluginHook -Client codex -Source hook -Format text",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|apply_patch|Edit|Write|mcp__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/bin/sh \"${PLUGIN_ROOT}/.agents/validators/sh/agent-kit.sh\" pre-tool-use --plugin-hook --client codex --format json",
+            "commandWindows": "[Console]::OutputEncoding = [Text.Encoding]::UTF8; powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File (Join-Path $env:PLUGIN_ROOT '.agents/validators/ps/agent-kit.ps1') pre-tool-use -PluginHook -Client codex -Format json",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/bin/sh \"${PLUGIN_ROOT}/.agents/validators/sh/agent-kit.sh\" stop-check --plugin-hook --client codex --format json",
+            "commandWindows": "[Console]::OutputEncoding = [Text.Encoding]::UTF8; powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File (Join-Path $env:PLUGIN_ROOT '.agents/validators/ps/agent-kit.ps1') stop-check -PluginHook -Client codex -Format json",
+            "timeout": 300
+          }
+        ]
+      }
+    ]
+  }
+}
