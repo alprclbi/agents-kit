@@ -6,6 +6,12 @@ Kapalı geliştirme dönemine ait mühendislik günlüğü [`.agents/CHANGELOG.m
 
 ## [Yayınlanmadı]
 
+## [1.3.1] - 2026-12-20
+
+### Düzeltildi
+
+- **Codex eklenti hook'ları Windows'ta çalışıyor.** Codex'e özgü hook tanımı, Windows'ta PowerShell doğrulayıcısını UTF-8 ile çağırıyor. Alt dizinden başlatılan oturumlarda proje kökü bulunuyor ve Agents Kit kurulu olmayan dizinlerde proje kontrolü devreye girmiyor. Claude Code kendi hook tanımını kullanıyor.
+
 ## [1.3.0] - 2026-12-18
 
 Küçük sürüm. Claude Code ekibinin "Rethinking Claude Code best practices" yazısındaki ilkeler kite uygulandı: sert kurallar metinden mekanizmaya taşındı, talimat dosyası kısaldı, kalan kurallar gerekçesini taşıyor.

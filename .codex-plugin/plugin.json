@@ -1,6 +1,6 @@
 {
   "name": "agents-kit",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "description": "Kodlama ajanlari icin tasinabilir kural seti ve is takip sistemi",
   "author": {
     "name": "alprclbi",
@@ -16,7 +16,7 @@
     "hooks"
   ],
   "skills": "./skills/",
-  "hooks": "./hooks/hooks.json",
+  "hooks": "./hooks/codex.json",
   "interface": {
     "displayName": "Agents Kit",
     "shortDescription": "Tasinabilir ajan kurallari ve is takibi",

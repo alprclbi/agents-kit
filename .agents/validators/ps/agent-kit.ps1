@@ -18,7 +18,8 @@ param(
   [string]$ManifestMode = 'check',
   [string]$GeneratedAt,
   [string]$PluginVersion,
-  [switch]$DiscoverRoot
+  [switch]$DiscoverRoot,
+  [switch]$PluginHook
 )
 
 # Windows PowerShell 5.1 stdout'u varsayilan olarak konsol kod sayfasiyla
@@ -26,6 +27,7 @@ param(
 # ciktisindaki kural metni ajana bozuk ulasir. Cikti kodlamasi acikca
 # UTF-8'e sabitlenir. Bayt duzeyi parite testi ps-output-encoding.sh icinde.
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
+if ($PluginHook) { [Console]::InputEncoding = [System.Text.Encoding]::UTF8 }
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -35,6 +37,13 @@ Import-Module (Join-Path $PSScriptRoot 'AgentKit.psm1') -Force
 # aramasi. sh tarafindaki --discover-root ile PARITE.
 if ($DiscoverRoot -and -not $PSBoundParameters.ContainsKey('Root')) {
   $Root = Resolve-AgentKitDiscoveredRoot -Start (Get-Location).Path
+}
+if ($PluginHook -and -not $PSBoundParameters.ContainsKey('Root') -and -not $DiscoverRoot) {
+  $discoveredRoot = Resolve-AgentKitDiscoveredRoot -Start $Cwd -AllowMissing
+  $Root = if ($discoveredRoot) { $discoveredRoot } else { $Cwd }
+}
+if ($PluginHook -and $Command -eq 'session-context' -and -not $PluginVersion) {
+  $PluginVersion = (Get-Content -LiteralPath (Join-Path $PSScriptRoot '../../VERSION') -Raw -Encoding UTF8).Trim()
 }
 $Root = [IO.Path]::GetFullPath($Root)
 if ($PSBoundParameters.ContainsKey('Cwd')) {

@@ -20,6 +20,7 @@ manifest_mode=check
 generated_at=''
 plugin_version=''
 discover_root=false
+plugin_hook=false
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
@@ -36,6 +37,7 @@ while [ "$#" -gt 0 ]; do
     --generated-at) [ "$#" -ge 2 ] || exit 3; generated_at=$2; shift 2 ;;
     --plugin-version) [ "$#" -ge 2 ] || exit 3; plugin_version=$2; shift 2 ;;
     --discover-root) discover_root=true; shift ;;
+    --plugin-hook) plugin_hook=true; shift ;;
     *) printf 'AKE900 bilinmeyen seçenek: %s\n' "$1" >&2; exit 3 ;;
   esac
 done
@@ -49,6 +51,12 @@ case "$codex_doc_limit" in ''|*[!0-9]*) [ -z "$codex_doc_limit" ] || { printf 'A
 # aramasi. Kok bulma mantigi boylece hook komutlarinda degil burada durur.
 if [ -z "$root" ] && [ "$discover_root" = true ]; then
   root=$(ak_discover_root "${cwd:-$(pwd)}") || { printf 'AKE900 proje kökü bulunamadı\n' >&2; exit 3; }
+fi
+if [ -z "$root" ] && [ "$plugin_hook" = true ]; then
+  root=$(ak_discover_root "${cwd:-$(pwd)}") || root=${cwd:-$(pwd)}
+fi
+if [ "$plugin_hook" = true ] && [ "$command_name" = session-context ] && [ -z "$plugin_version" ]; then
+  plugin_version=$(tr -d ' \r\n' < "$script_dir/../../VERSION")
 fi
 if [ -z "$root" ]; then root=$(ak_find_root "${cwd:-$(pwd)}") || { printf 'AKE900 proje kökü bulunamadı\n' >&2; exit 3; }; fi
 root=$(CDPATH= cd -- "$root" 2>/dev/null && pwd -P) || { printf 'AKE900 geçersiz proje kökü\n' >&2; exit 3; }

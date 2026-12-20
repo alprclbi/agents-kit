@@ -16,6 +16,8 @@ Kanonik kurallar kök `AGENTS.md`, sözleşmeler ve `.agents/skills/` altındad�
 
 ## Tanılama
 
+Codex eklentisi `hooks/codex.json` üzerinden üç hook'u kaydeder. Komutlar doğrulayıcıyı paket kökünden, proje bağlamını oturumun çalışma dizininden çözer. Windows'ta `commandWindows` PowerShell doğrulayıcısını çalıştırır. Agents Kit kurulu olmayan projelerde proje denetimi devreye girmez.
+
 Codex'te `/hooks` ile kaynak, matcher, trust ve son durum incelenir. `kit-doctor` salt okunur depo tarafı kontrollerini tamamlar. Komutlar sohbet transcript'ini okumaz veya kalıcı log üretmez.
 
 Kaynak: https://developers.openai.com/codex/hooks

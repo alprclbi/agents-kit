@@ -344,6 +344,32 @@ try {
   $rows.Add([pscustomobject]@{ Id = 'static:codex-windows-hooks'; Status = 'FAIL'; Observed = 'E_CODEX_WINDOWS_HOOKS'; Evidence = $_.Exception.GetType().Name })
 }
 
+# Eklenti komutunu Codex'in kullandigi PowerShell komut metni olarak kos.
+$oldPluginRoot = $env:PLUGIN_ROOT
+try {
+  $pluginManifest = Get-Content -LiteralPath (Join-Path $ProjectRoot '.codex-plugin\plugin.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+  $pluginHooks = Get-Content -LiteralPath (Join-Path $ProjectRoot $pluginManifest.hooks) -Raw -Encoding UTF8 | ConvertFrom-Json
+  $env:PLUGIN_ROOT = $ProjectRoot
+  Push-Location -LiteralPath $TestRoot
+  try {
+    foreach ($hookEvent in @('SessionStart', 'PreToolUse', 'Stop')) {
+      $command = $pluginHooks.hooks.$hookEvent[0].hooks[0].commandWindows
+      $output = $hookInputs[$hookEvent] | & $psHost -NoProfile -NonInteractive -Command $command | Out-String
+      if ($LASTEXITCODE -ne 0) { throw "$hookEvent exit $LASTEXITCODE" }
+      switch ($hookEvent) {
+        'SessionStart' { if (-not $output.StartsWith('Agents Kit')) { throw "$hookEvent context" } }
+        'PreToolUse' { if (($output | ConvertFrom-Json).hookSpecificOutput.hookEventName -ne 'PreToolUse') { throw "$hookEvent JSON" } }
+        'Stop' { if (($output | ConvertFrom-Json).continue -ne $true) { throw "$hookEvent JSON" } }
+      }
+    }
+  } finally { Pop-Location }
+  $rows.Add([pscustomobject]@{ Id = 'static:codex-windows-plugin-hooks'; Status = 'PASS'; Observed = 'PASS'; Evidence = 'three-packaged-commands-run-from-subdirectory' })
+} catch {
+  $rows.Add([pscustomobject]@{ Id = 'static:codex-windows-plugin-hooks'; Status = 'FAIL'; Observed = 'E_CODEX_WINDOWS_PLUGIN_HOOKS'; Evidence = $_.Exception.Message })
+} finally {
+  $env:PLUGIN_ROOT = $oldPluginRoot
+}
+
 foreach ($line in $cases) {
   if ([string]::IsNullOrWhiteSpace($line)) { continue }
   $parts = $line -split "`t", 6
