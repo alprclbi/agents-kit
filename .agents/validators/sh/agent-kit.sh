@@ -393,21 +393,36 @@ $details"
   fi
 }
 
-# Kayit gunceligi: aktif is varken calisma agacinda status.md'den daha
-# yeni bir degisiklik varsa checkpoint atlanmistir. Oturum bitince sohbet
-# kaybolur; sonraki oturum yalniz diske guvenebilir. Uyaridir, hicbir
-# profilde kapi degildir: kapanisi engellemek kullaniciyi kilitler.
-#
-# Kaynak git: degismis ve izlenmeyen (ignore disi) dosyalar. Git yoksa veya
-# kok depo degilse sessiz gecer; tahminle uyari uretmez.
+# Yalniz aktif isin sahipligindeki yerel degisiklikler checkpoint uyarisi verir.
 # ps/agent-kit.ps1 Add-StatusFreshnessDiagnostics ile PARITE.
 check_status_freshness() {
   command -v git >/dev/null 2>&1 || return 0
-  fresh_work=$(ak_resolve_work_id "$root" "$branch" "$explicit_work" 2>/dev/null) || fresh_work=''
-  [ -n "$fresh_work" ] || return 0
-  fresh_status="$root/.agents/changes/active/$fresh_work/status.md"
+  fresh_branch=$branch
+  if [ -z "$fresh_branch" ]; then
+    fresh_branch=$(git -C "$root" symbolic-ref --quiet --short HEAD 2>/dev/null) || fresh_branch=''
+  fi
+  fresh_resolution=$(ak_resolve_work "$root" "$fresh_branch" "$explicit_work" 2>/dev/null) || return 0
+  IFS="$(printf '\t')" read -r fresh_work fresh_source _ <<EOF
+$fresh_resolution
+EOF
+  fresh_record="$root/.agents/changes/active/$fresh_work/work.json"
+  fresh_status="${fresh_record%/*}/status.md"
   [ -f "$fresh_status" ] || return 0
-  fresh_changed=$(git -C "$root" -c core.quotepath=off ls-files -m -o --exclude-standard 2>/dev/null) || return 0
+  if [ "$fresh_source" = single ]; then
+    fresh_work_branch=$(ak_json_get "$fresh_record" '.git.branch') || return 0
+    [ -z "$fresh_work_branch" ] || [ "$fresh_work_branch" = "$fresh_branch" ] || return 0
+  fi
+
+  fresh_paths=$(jq -r '.ownership.paths[]? | select(type == "string") | gsub("\\\\"; "/") | sub("/\\*\\*$"; "") | sub("/+$"; "")' "$fresh_record") || return 0
+  set --
+  while IFS= read -r fresh_path; do
+    case "$fresh_path" in ''|/*|[A-Za-z]:*|..|../*|*/..|*/../*) continue ;; esac
+    set -- "$@" ":(top,literal)$fresh_path"
+  done <<EOF
+$fresh_paths
+EOF
+  [ "$#" -gt 0 ] || return 0
+  fresh_changed=$(git -C "$root" -c core.quotepath=off ls-files -m -o --exclude-standard -- "$@" 2>/dev/null) || return 0
   fresh_newer=''
   while IFS= read -r fresh_rel; do
     [ -n "$fresh_rel" ] || continue

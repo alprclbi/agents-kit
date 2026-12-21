@@ -1,8 +1,8 @@
 {
   "$schema": "./schemas/manifest.schema.json",
   "schemaVersion": "2.0.0",
-  "kitVersion": "1.3.1",
-  "generatedAt": "2026-12-20",
+  "kitVersion": "1.3.2",
+  "generatedAt": "2026-12-21",
   "compatibility": {
     "codex": "official-current-docs",
     "claudeCode": "official-current-docs"
@@ -35,7 +35,7 @@
     {
       "path": ".agents/VERSION",
       "ownership": "kit-managed",
-      "sha256": "10e2e117b01523891ca271a615ae36e9d5e52348fd7d642f66727602c1b8dcbe",
+      "sha256": "33158972a53877b421cfe2598b8d93cab169963a4964b45ee889e85349979018",
       "hashPolicy": "required"
     },
     {
@@ -107,7 +107,7 @@
     {
       "path": ".agents/config.json",
       "ownership": "kit-managed",
-      "sha256": "557cf12dbf6dff5ea88f0064b39f760486fb586aff1bb0e32ad8f13d8b263cb0",
+      "sha256": "a23a340049d64df6976cd93f52ef2279cdbc051493fc0eea01c15ca43076fffd",
       "hashPolicy": "required"
     },
     {
@@ -1571,7 +1571,7 @@
     {
       "path": ".agents/tests/static/status-freshness.sh",
       "ownership": "kit-managed",
-      "sha256": "9e2ec0fba3fb393ee51e2058db7585d69b37c9bb34ec8013dbb295d8832e1fda",
+      "sha256": "d5a4ebac9f4914c89e102c19a9d8578dc48055b1d31f5c5faf5b228ef0b8b7fe",
       "hashPolicy": "required"
     },
     {
@@ -1625,19 +1625,19 @@
     {
       "path": ".agents/validators/ps/AgentKit.psm1",
       "ownership": "kit-managed",
-      "sha256": "e0fc659d3e6d80b15bca98121bfa4fec985f187f49bce759c3771832f9a21ada",
+      "sha256": "4c7af7af0e81eec26cee7c18898874c353f6dcd8596757c108751d60b421da1c",
       "hashPolicy": "required"
     },
     {
       "path": ".agents/validators/ps/agent-kit.ps1",
       "ownership": "kit-managed",
-      "sha256": "b98e5249ed2756e084498e3ede37ad8ada91f2abd8eae14e361ca91cbf96002e",
+      "sha256": "094c2ad90ff896c560c7db570c0488c6e11ff3e6e9db02166da0ede0d83587cd",
       "hashPolicy": "required"
     },
     {
       "path": ".agents/validators/sh/agent-kit.sh",
       "ownership": "kit-managed",
-      "sha256": "4e831f1536800d34f2ba123c86c59aae7282d22039982c06d538c4e248937fb3",
+      "sha256": "4afdd24d56767506f245ad6d2ebf56a908feabb89228933f061a9587ee1323e2",
       "hashPolicy": "required"
     },
     {
@@ -1655,13 +1655,13 @@
     {
       "path": ".claude-plugin/marketplace.json",
       "ownership": "kit-managed",
-      "sha256": "966264f1935c3d65eb1ff715e936afaf025a37cd7076292b6c7254527206286a",
+      "sha256": "fb6a1795f4d1581796e7e906feff5aec84c6d9e60e468ce20c3286ff6fa51d95",
       "hashPolicy": "required"
     },
     {
       "path": ".claude-plugin/plugin.json",
       "ownership": "kit-managed",
-      "sha256": "d587ff1d6565e1002af3eae51665d817dd2d980b0e8e5e31da288b80d24b12fd",
+      "sha256": "d0ca8a447791419cc447c215f5c79e3e01d43cd8f155bbdd2d3681f4f33a002f",
       "hashPolicy": "required"
     },
     {
@@ -1733,7 +1733,7 @@
     {
       "path": ".codex-plugin/plugin.json",
       "ownership": "kit-managed",
-      "sha256": "a7872bce92d0479b3198c0ffd12591e5870db9eeac19303738ab56c221328540",
+      "sha256": "9ba6cf47bf4e52d440ee091c97245d0bbd1e3957fe97e7c3d016e85d44770ea1",
       "hashPolicy": "required"
     },
     {
@@ -1781,7 +1781,7 @@
     {
       "path": "CHANGELOG.md",
       "ownership": "kit-managed",
-      "sha256": "b944f57c14f343be3ae76fefa862065176cc574809a1d7b89975f7a46afb3ea8",
+      "sha256": "1261615b1a9e69c8735bb6ccdbdb096e8324bade21da57184d61488e05c8fe96",
       "hashPolicy": "required"
     },
     {

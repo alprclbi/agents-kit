@@ -330,25 +330,47 @@ function Invoke-PreToolUse {
   }
 }
 
-# Kayit gunceligi: aktif is varken calisma agacinda status.md'den daha
-# yeni bir degisiklik varsa checkpoint atlanmistir. Uyaridir, hicbir
-# profilde kapi degildir. Git yoksa sessiz gecer.
+# Yalniz aktif isin sahipligindeki yerel degisiklikler checkpoint uyarisi verir.
 # sh/agent-kit.sh check_status_freshness ile PARITE.
 function Add-StatusFreshnessDiagnostics {
   param([System.Collections.Generic.List[object]]$Diagnostics)
   $git = Get-Command git -ErrorAction SilentlyContinue
   if (-not $git) { return }
-  $resolution = Resolve-AgentKitWork -Root $Root -Branch $Branch -ExplicitId $WorkId
-  if ($resolution.Code -ne 0) { return }
-  $statusPath = Join-Path $Root ".agents\changes\active\$($resolution.Id)\status.md"
-  if (-not (Test-Path -LiteralPath $statusPath -PathType Leaf)) { return }
-  $statusTime = (Get-Item -LiteralPath $statusPath).LastWriteTimeUtc
   # Windows PowerShell 5.1'de Stop tercihiyle yerel komutun stderr'i
   # sonlandirici hataya donusur; git depo disinda stderr yazar.
   $previousPreference = $ErrorActionPreference
   $ErrorActionPreference = 'Continue'
   try {
-    $changed = @(& $git.Source -C $Root -c core.quotepath=off ls-files -m -o --exclude-standard 2>$null)
+    $currentBranch = $Branch
+    if (-not $currentBranch) { $currentBranch = [string](& $git.Source -C $Root symbolic-ref --quiet --short HEAD 2>$null) }
+  } catch { $currentBranch = '' } finally { $ErrorActionPreference = $previousPreference }
+
+  $resolution = Resolve-AgentKitWork -Root $Root -Branch $currentBranch -ExplicitId $WorkId
+  if ($resolution.Code -ne 0) { return }
+  $workDirectory = Join-Path $Root ".agents\changes\active\$($resolution.Id)"
+  $statusPath = Join-Path $workDirectory 'status.md'
+  if (-not (Test-Path -LiteralPath $statusPath -PathType Leaf)) { return }
+  $statusTime = (Get-Item -LiteralPath $statusPath).LastWriteTimeUtc
+  $work = Read-AgentKitJson -Path (Join-Path $workDirectory 'work.json')
+  if ($resolution.Source -eq 'single') {
+    $gitRecord = $work.PSObject.Properties['git']
+    $workBranch = if ($gitRecord -and $gitRecord.Value) { $gitRecord.Value.PSObject.Properties['branch'] }
+    if ($workBranch -and $workBranch.Value -and $workBranch.Value -cne $currentBranch) { return }
+  }
+
+  $ownership = $work.PSObject.Properties['ownership']
+  $paths = if ($ownership -and $ownership.Value) { $ownership.Value.PSObject.Properties['paths'] }
+  if (-not $paths) { return }
+  $pathspecs = @(foreach ($path in $paths.Value) {
+    if ($path -isnot [string]) { continue }
+    $relative = ($path.Replace('\', '/') -replace '/\*\*$', '').TrimEnd('/')
+    if ($relative -and $relative -notmatch '^(?:/|[A-Za-z]:)|(?:^|/)\.\.(?:/|$)') { ":(top,literal)$relative" }
+  })
+  if ($pathspecs.Count -eq 0) { return }
+
+  $ErrorActionPreference = 'Continue'
+  try {
+    $changed = @(& $git.Source -C $Root -c core.quotepath=off ls-files -m -o --exclude-standard -- @pathspecs 2>$null)
     if ($LASTEXITCODE -ne 0) { return }
   } catch { return } finally { $ErrorActionPreference = $previousPreference }
   foreach ($relative in $changed) {
