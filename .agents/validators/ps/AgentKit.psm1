@@ -103,7 +103,11 @@ function Resolve-AgentKitWork {
     }
   }
   if (-not [string]::IsNullOrEmpty($Branch)) {
-    $matches = @($active | Where-Object { $_.Work.git -and [string]$_.Work.git.branch -eq $Branch })
+    $matches = @($active | Where-Object {
+      $gitRecord = $_.Work.PSObject.Properties['git']
+      $workBranch = if ($gitRecord -and $gitRecord.Value) { $gitRecord.Value.PSObject.Properties['branch'] }
+      $workBranch -and [string]$workBranch.Value -eq $Branch
+    })
     if ($matches.Count -eq 1) { return [pscustomobject]@{ Code = 0; Id = $matches[0].Id; Candidates = @($matches[0].Id); Source = 'branch'; StalePointer = $stale } }
     if ($matches.Count -gt 1) { return [pscustomobject]@{ Code = 2; Id = $null; Candidates = @($matches.Id); Source = 'none'; StalePointer = $stale } }
   }

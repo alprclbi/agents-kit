@@ -256,10 +256,13 @@ kabul ettiği yolu kullanıcıyla netleştir.
 
 **Anlam:** Aktif işin status.md dosyası son değişiklikten eski
 
-**Nerede:** `Stop` hook'u. Aktif iş varken git'in değişmiş veya izlenmeyen
-(ignore dışı) gördüğü bir dosya `status.md` dosyasından daha yeniyse
-basılır. `.agents/changes/`, `.agents/runtime/` ve `.agents/local/`
-sayılmaz; git yoksa veya proje depo değilse kontrol sessiz geçer.
+**Nerede:** `Stop` hook'u. Oturumun çalışma ağacında aktif işin
+`ownership.paths` alanına giren değişmiş veya izlenmeyen bir dosya,
+`status.md` dosyasından daha yeniyse basılır. Boş sahiplik kaydında,
+mevcut dalıyla eşleşmeyen tek işe geri düşüldüğünde veya Git deposu dışında
+sessiz geçer.
+Git'in yok saydığı dosyalar ile `.agents/changes/`, `.agents/runtime/`
+ve `.agents/local/` kapsam dışıdır.
 
 **Şiddet:** İki profilde de uyarır; kapanışı engellemez.
 

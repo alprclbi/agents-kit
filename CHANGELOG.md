@@ -6,6 +6,12 @@ Kapalı geliştirme dönemine ait mühendislik günlüğü [`.agents/CHANGELOG.m
 
 ## [Yayınlanmadı]
 
+## [1.3.2] - 2026-12-21
+
+### Düzeltildi
+
+- **AKW301 yalnızca aktif işin dosyalarını denetler.** Aynı çalışma klasöründeki ilgisiz değişiklikler ve başka dala ait worktree’lerdeki değişiklikler kapanış uyarısı üretmez. Uyarı, iş kaydındaki `ownership.paths` kapsamı boşsa gösterilmez.
+
 ## [1.3.1] - 2026-12-20
 
 ### Düzeltildi
